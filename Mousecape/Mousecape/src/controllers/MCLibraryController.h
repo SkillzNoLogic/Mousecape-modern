@@ -25,6 +25,8 @@
 /// Applies the cape as it is saved on disk. Returns NO if any cursor was rejected.
 - (BOOL)applyCape:(MCCursorLibrary *)cape;
 - (void)restoreCape;
+/// Catches up after the helper has switched capes.
+- (void)refreshAppliedCape;
 
 - (NSURL *)URLForCape:(MCCursorLibrary *)cape;
 

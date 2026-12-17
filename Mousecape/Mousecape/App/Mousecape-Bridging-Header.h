@@ -7,6 +7,7 @@
 #import "MCPrefs.h"
 #import "apply.h"
 #import "create.h"
+#import "FramePlayer.h"
 #import "restore.h"
 #import "scale.h"
 #import "MCCursor.h"

@@ -3,7 +3,7 @@ import SwiftUI
 /// Every cursor macOS has, with what this cape puts in its place.
 struct CapeDetailView: View {
     @Environment(LibraryStore.self) private var store
-    let cape: CapeModel
+    @Bindable var cape: CapeModel
 
     private let columns = [GridItem(.adaptive(minimum: 172), spacing: 8)]
 
@@ -12,6 +12,12 @@ struct CapeDetailView: View {
         let known = CursorKind.all.filter { $0.category == category }
         guard category == .other else { return known }
         return known + cape.sortedCursors.map(\.kind).filter { !CursorKind.isKnown($0.id) }
+    }
+
+    private func grid(of slots: [CursorKind]) -> some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+            ForEach(slots) { SlotView(cape: cape, kind: $0) }
+        }
     }
 
     var body: some View {
@@ -23,19 +29,39 @@ struct CapeDetailView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     CapeHeader(cape: cape)
 
-                    ForEach(CursorKind.Category.allCases) { category in
-                        let slots = slots(in: category)
-                        let filled = slots.count { cape.cursor(for: $0.id) != nil }
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(category.rawValue).font(.headline)
-                                Text("\(filled) of \(slots.count) set")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityElement(children: .combine)
-                            LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
-                                ForEach(slots) { SlotView(cape: cape, kind: $0) }
+                    HStack {
+                        Picker("Show", selection: $store.isSimple) {
+                            Text("Simple").tag(true)
+                            Text("All Cursors").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .help("Simple edits cursors that look alike together")
+                        Spacer()
+                        if cape.hasAnimation {
+                            Toggle("Play Animations", isOn: $cape.playsAnimation)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .help("Turn off to use only the first frame of animated cursors")
+                        }
+                    }
+
+                    if store.isSimple {
+                        grid(of: CursorKind.simple)
+                    } else {
+                        ForEach(CursorKind.Category.allCases) { category in
+                            let slots = slots(in: category)
+                            let filled = slots.count { cape.cursor(for: $0.id) != nil }
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(category.rawValue).font(.headline)
+                                    Text("\(filled) of \(slots.count) set")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .accessibilityElement(children: .combine)
+                                grid(of: slots)
                             }
                         }
                     }
@@ -54,7 +80,7 @@ struct CapeDetailView: View {
             if cape.isDirty { UnsavedChangesBar(cape: cape).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.snappy, value: cape.isDirty)
-        .onDeleteCommand { if let cursor = store.selectedCursor { cape.remove(cursor) } }
+        .onDeleteCommand { if let slot = store.selectedSlot { cape.clear(store.slots(for: slot)) } }
         .navigationTitle(cape.name)
         .toolbar(removing: .title)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -223,8 +249,8 @@ private struct SlotView: View {
         } isTargeted: { isTargeted = $0 }
         .contextMenu {
             Button("Edit", systemImage: "slider.horizontal.3") { store.edit(kind.id) }
-            if let cursor {
-                Button("Use macOS Default", systemImage: "arrow.counterclockwise") { cape.remove(cursor) }
+            if cursor != nil {
+                Button("Use macOS Default", systemImage: "arrow.counterclockwise") { cape.clear(store.slots(for: kind.id)) }
             }
         }
     }

@@ -31,6 +31,10 @@ extern NSString *defaultCursors[];
 /// Returns that second name, or nil if the cursor has none. Whatever is done to a cursor has to be done to both.
 extern NSString *alternateIdentifierForCursor(NSString *identifier);
 extern NSString *MCErrorDomain;
+/// The window server refuses cursors with more frames than this. `FramePlayer` plays longer ones.
+extern const NSUInteger MCMaximumRegisteredFrames;
+/// The most frames kept in a cape.
+extern const NSUInteger MCMaximumStoredFrames;
 extern NSDictionary *cursorNameMap;
 
 typedef NS_ENUM(NSInteger, MCErrorCode) {
@@ -52,6 +56,8 @@ extern const NSString *MCCursorDictionaryHiDPIKey;
 extern const NSString *MCCursorDictionaryIdentifierKey;
 extern const NSString *MCCursorDictionaryCapeNameKey;
 extern const NSString *MCCursorDictionaryCapeVersionKey;
+/// NO to show only the first frame of animated cursors. Left out when the animation plays.
+extern const NSString *MCCursorDictionaryPlaysAnimationKey;
 
 // Required cursors for cape format 2.0
 extern const NSString *MCCursorDictionaryFrameCountKey;

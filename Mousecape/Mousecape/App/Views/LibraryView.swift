@@ -16,7 +16,9 @@ struct LibraryView: View {
             if let cape = store.selectedCape {
                 CapeDetailView(cape: cape)
                     .id(cape.id)
-            } else if store.isExploring {
+            } else if store.page == .draw {
+                EditorView(editor: store.editor)
+            } else if store.page == .explore {
                 ExploreView(browser: store.browser)
             } else {
                 HomeView(search: search)
@@ -39,7 +41,7 @@ struct LibraryView: View {
             return true
         }
         .fileImporter(isPresented: $store.isImporterPresented,
-                      allowedContentTypes: [.cape, .mightyMouse, .animatedCursor, .staticCursor, .zip, .folder],
+                      allowedContentTypes: .capeFiles + .cursorFiles + [.zip, .folder],
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { store.open(urls) }
         }
@@ -83,7 +85,7 @@ struct LibraryView: View {
 
 private struct CapeSidebar: View {
     private enum Item: Hashable {
-        case home, explore
+        case home, explore, draw
         case cape(CapeModel.ID)
     }
 
@@ -93,13 +95,14 @@ private struct CapeSidebar: View {
 
     private var selection: Binding<Item?> {
         Binding {
-            store.selectedCapeID.map(Item.cape) ?? (store.isExploring ? .explore : .home)
+            store.selectedCapeID.map(Item.cape) ?? (store.page == .explore ? .explore : store.page == .draw ? .draw : .home)
         } set: { item in
             // Clicking empty space in the list keeps the current page
             switch item {
             case .cape(let id): store.selectedCapeID = id
             case .home: store.selectedCapeID = nil
             case .explore: store.explore()
+            case .draw: store.draw()
             case nil: break
             }
         }
@@ -114,6 +117,7 @@ private struct CapeSidebar: View {
         List(selection: selection) {
             SidebarTile(title: "Home", symbol: "house.fill").tag(Item.home)
             SidebarTile(title: "Explore", symbol: "safari.fill").tag(Item.explore)
+            SidebarTile(title: "Draw", symbol: "paintbrush.pointed.fill").tag(Item.draw)
             Section("Capes") {
                 ForEach(store.capes.filter { $0.matches(search) }) { cape in
                     CapeRow(cape: cape, isApplied: cape === store.appliedCape).tag(Item.cape(cape.id))

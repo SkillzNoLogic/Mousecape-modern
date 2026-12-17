@@ -53,6 +53,12 @@
 		FAEE652F18A047E8003AA182 /* MCLibraryController.m in Sources */ = {isa = PBXBuildFile; fileRef = FAEE651718A047E8003AA182 /* MCLibraryController.m */; };
 		FAEE653218A047E8003AA182 /* MCCursor.m in Sources */ = {isa = PBXBuildFile; fileRef = FAEE651E18A047E8003AA182 /* MCCursor.m */; };
 		FAEE653318A047E8003AA182 /* MCCursorLibrary.m in Sources */ = {isa = PBXBuildFile; fileRef = FAEE652018A047E8003AA182 /* MCCursorLibrary.m */; };
+		FB0000000000000000000012 /* HelperController.m in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000010 /* HelperController.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		FB000000000000000000010B /* MousecapePreview.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000103 /* MousecapePreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FB0000000000000000000117 /* MousecapeThumbnail.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = FB000000000000000000010F /* MousecapeThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FB000000000000000000011D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = FB000000000000000000011C /* Sparkle */; };
+		FB0000000000000000000022 /* FramePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000020 /* FramePlayer.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		FB0000000000000000000023 /* FramePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000020 /* FramePlayer.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +68,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = FAC69FAC189D608900BC829D;
 			remoteInfo = mousecloak;
+		};
+		FB000000000000000000010D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FAC69F59189D603C00BC829D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FB0000000000000000000102;
+			remoteInfo = MousecapePreview;
+		};
+		FB0000000000000000000119 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FAC69F59189D603C00BC829D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FB000000000000000000010E;
+			remoteInfo = MousecapeThumbnail;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -95,6 +115,18 @@
 				FAE5D580195273B5007620DE /* com.alexzielenski.mousecloakhelper.app in Copy Helper */,
 			);
 			name = "Copy Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB000000000000000000011A /* Embed Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FB000000000000000000010B /* MousecapePreview.appex in Embed Extensions */,
+				FB0000000000000000000117 /* MousecapeThumbnail.appex in Embed Extensions */,
+			);
+			name = "Embed Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -173,10 +205,19 @@
 		FAEE651E18A047E8003AA182 /* MCCursor.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MCCursor.m; sourceTree = "<group>"; };
 		FAEE651F18A047E8003AA182 /* MCCursorLibrary.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MCCursorLibrary.h; sourceTree = "<group>"; };
 		FAEE652018A047E8003AA182 /* MCCursorLibrary.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MCCursorLibrary.m; sourceTree = "<group>"; };
+		FB0000000000000000000010 /* HelperController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HelperController.m; sourceTree = "<group>"; };
+		FB0000000000000000000011 /* HelperController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HelperController.h; sourceTree = "<group>"; };
+		FB0000000000000000000103 /* MousecapePreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MousecapePreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB000000000000000000010F /* MousecapeThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MousecapeThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB0000000000000000000020 /* FramePlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FramePlayer.m; sourceTree = "<group>"; };
+		FB0000000000000000000021 /* FramePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FramePlayer.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		FB0000000000000000000001 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		FB0000000000000000000101 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		FB0000000000000000000104 /* Preview */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Preview; path = QuickLook/Preview; sourceTree = "<group>"; };
+		FB0000000000000000000110 /* Thumbnail */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Thumbnail; path = QuickLook/Thumbnail; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -184,6 +225,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB000000000000000000011D /* Sparkle in Frameworks */,
 				FAAEF8F7189EB34700145DF8 /* QuartzCore.framework in Frameworks */,
 				FA35984D189DC55A00288163 /* ServiceManagement.framework in Frameworks */,
 				FAC69F65189D603C00BC829D /* Cocoa.framework in Frameworks */,
@@ -209,12 +251,29 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FB0000000000000000000106 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB0000000000000000000112 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		FAC69F58189D603C00BC829D = {
 			isa = PBXGroup;
 			children = (
+				FB0000000000000000000101 /* Shared */,
+				FB0000000000000000000104 /* Preview */,
+				FB0000000000000000000110 /* Thumbnail */,
 				FAC69F6A189D603C00BC829D /* Mousecape */,
 				FAC69FAF189D608900BC829D /* mousecloak */,
 				FAE5D54A19526F82007620DE /* mousecloakHelper */,
@@ -226,6 +285,8 @@
 		FAC69F62189D603C00BC829D /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				FB0000000000000000000103 /* MousecapePreview.appex */,
+				FB000000000000000000010F /* MousecapeThumbnail.appex */,
 				FAC69F61189D603C00BC829D /* Mousecape.app */,
 				FAC69FAD189D608900BC829D /* mousecloak */,
 				FAE5D54919526F82007620DE /* com.alexzielenski.mousecloakhelper.app */,
@@ -299,6 +360,8 @@
 				FA8FF76A189D664400750E51 /* restore.m */,
 				FA8FF76C189D66C400750E51 /* backup.h */,
 				FA8FF76D189D66CB00750E51 /* backup.m */,
+				FB0000000000000000000021 /* FramePlayer.h */,
+				FB0000000000000000000020 /* FramePlayer.m */,
 				FA8FF76F189D66D100750E51 /* apply.h */,
 				FA8FF770189D66D800750E51 /* apply.m */,
 				FA8FF772189D67AA00750E51 /* create.h */,
@@ -370,6 +433,8 @@
 		FAE5D54A19526F82007620DE /* mousecloakHelper */ = {
 			isa = PBXGroup;
 			children = (
+				FB0000000000000000000011 /* HelperController.h */,
+				FB0000000000000000000010 /* HelperController.m */,
 				FAE5D54B19526F82007620DE /* Supporting Files */,
 				FAE5D57519527245007620DE /* main.m */,
 			);
@@ -416,19 +481,25 @@
 				FAC69F5D189D603C00BC829D /* Sources */,
 				FAC69F5F189D603C00BC829D /* Resources */,
 				FAC69F5E189D603C00BC829D /* Frameworks */,
-				FA359841189DAAF900288163 /* Build Number */,
 				FAE5D57D1952734F007620DE /* Copy Tool */,
 				FAE5D57F1952737F007620DE /* Copy Helper */,
+				FB000000000000000000011A /* Embed Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				FA359847189DBEB700288163 /* PBXTargetDependency */,
+				FB000000000000000000010C /* PBXTargetDependency */,
+				FB0000000000000000000118 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				FB0000000000000000000001 /* App */,
+				FB0000000000000000000101 /* Shared */,
 			);
 			name = Mousecape;
+			packageProductDependencies = (
+				FB000000000000000000011C /* Sparkle */,
+			);
 			productName = Mousecape;
 			productReference = FAC69F61189D603C00BC829D /* Mousecape.app */;
 			productType = "com.apple.product-type.application";
@@ -467,6 +538,48 @@
 			productReference = FAE5D54919526F82007620DE /* com.alexzielenski.mousecloakhelper.app */;
 			productType = "com.apple.product-type.application";
 		};
+		FB0000000000000000000102 /* MousecapePreview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB0000000000000000000108 /* Build configuration list for PBXNativeTarget "MousecapePreview" */;
+			buildPhases = (
+				FB0000000000000000000105 /* Sources */,
+				FB0000000000000000000106 /* Frameworks */,
+				FB0000000000000000000107 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FB0000000000000000000101 /* Shared */,
+				FB0000000000000000000104 /* Preview */,
+			);
+			name = MousecapePreview;
+			productName = MousecapePreview;
+			productReference = FB0000000000000000000103 /* MousecapePreview.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FB000000000000000000010E /* MousecapeThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB0000000000000000000114 /* Build configuration list for PBXNativeTarget "MousecapeThumbnail" */;
+			buildPhases = (
+				FB0000000000000000000111 /* Sources */,
+				FB0000000000000000000112 /* Frameworks */,
+				FB0000000000000000000113 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FB0000000000000000000101 /* Shared */,
+				FB0000000000000000000110 /* Thumbnail */,
+			);
+			name = MousecapeThumbnail;
+			productName = MousecapeThumbnail;
+			productReference = FB000000000000000000010F /* MousecapeThumbnail.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -498,6 +611,9 @@
 				Base,
 				no,
 			);
+			packageReferences = (
+				FB000000000000000000011B /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			mainGroup = FAC69F58189D603C00BC829D;
 			productRefGroup = FAC69F62189D603C00BC829D /* Products */;
 			projectDirPath = "";
@@ -506,6 +622,8 @@
 				FAC69F60189D603C00BC829D /* Mousecape */,
 				FAC69FAC189D608900BC829D /* mousecloak */,
 				FAE5D54819526F82007620DE /* com.alexzielenski.mousecloakhelper */,
+				FB0000000000000000000102 /* MousecapePreview */,
+				FB000000000000000000010E /* MousecapeThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -528,31 +646,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		FA359841189DAAF900288163 /* Build Number */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 8;
+		FB0000000000000000000107 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
 			files = (
 			);
-			inputPaths = (
-			);
-			name = "Build Number";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 1;
-			shellPath = /bin/sh;
-			shellScript = "#!/bin/bash\n\nbuildPlist=${INFOPLIST_FILE}\nCFBundleVersion=$(/usr/libexec/PlistBuddy -c \"Print CFBundleVersion\" $buildPlist)\nBuildNumberINCR=$((CFBundleVersion + 1))\n\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BuildNumberINCR\" $buildPlist\n/usr/libexec/PlistBuddy -c \"Set :CFBundleShortVersionString $BuildNumberINCR\" $buildPlist\n\n";
+			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXShellScriptBuildPhase section */
+		FB0000000000000000000113 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		FAC69F5D189D603C00BC829D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB0000000000000000000022 /* FramePlayer.m in Sources */,
 				FABA44D521D9D947009B10D9 /* NSBitmapImageRep+ColorSpace.m in Sources */,
 				FAEE653318A047E8003AA182 /* MCCursorLibrary.m in Sources */,
 				FAEE652F18A047E8003AA182 /* MCLibraryController.m in Sources */,
@@ -591,6 +706,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB0000000000000000000023 /* FramePlayer.m in Sources */,
+				FB0000000000000000000012 /* HelperController.m in Sources */,
 				FAE5D57C195272FE007620DE /* restore.m in Sources */,
 				FAE5D57B195272F7007620DE /* backup.m in Sources */,
 				FAE5D57619527245007620DE /* main.m in Sources */,
@@ -603,6 +720,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FB0000000000000000000105 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB0000000000000000000111 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -610,6 +741,16 @@
 			isa = PBXTargetDependency;
 			target = FAC69FAC189D608900BC829D /* mousecloak */;
 			targetProxy = FA359846189DBEB700288163 /* PBXContainerItemProxy */;
+		};
+		FB000000000000000000010C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FB0000000000000000000102 /* MousecapePreview */;
+			targetProxy = FB000000000000000000010D /* PBXContainerItemProxy */;
+		};
+		FB0000000000000000000118 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FB000000000000000000010E /* MousecapeThumbnail */;
+			targetProxy = FB0000000000000000000119 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -682,7 +823,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				CURRENT_PROJECT_VERSION = 1821;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 			};
@@ -731,7 +874,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				CURRENT_PROJECT_VERSION = 1821;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.0;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -909,6 +1054,90 @@
 			};
 			name = Release;
 		};
+		FB0000000000000000000109 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = QuickLook/QuickLook.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "QuickLook/Preview-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mousecape;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexzielenski.Mousecape.Preview;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FB000000000000000000010A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = QuickLook/QuickLook.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "QuickLook/Preview-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mousecape;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexzielenski.Mousecape.Preview;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		FB0000000000000000000115 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = QuickLook/QuickLook.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "QuickLook/Thumbnail-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mousecape;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexzielenski.Mousecape.Thumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FB0000000000000000000116 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = QuickLook/QuickLook.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "QuickLook/Thumbnail-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mousecape;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexzielenski.Mousecape.Thumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -948,7 +1177,44 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		FB0000000000000000000108 /* Build configuration list for PBXNativeTarget "MousecapePreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB0000000000000000000109 /* Debug */,
+				FB000000000000000000010A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FB0000000000000000000114 /* Build configuration list for PBXNativeTarget "MousecapeThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB0000000000000000000115 /* Debug */,
+				FB0000000000000000000116 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FB000000000000000000011C /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FB000000000000000000011B /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		FB000000000000000000011B /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 	};
 	rootObject = FAC69F59189D603C00BC829D /* Project object */;
 }

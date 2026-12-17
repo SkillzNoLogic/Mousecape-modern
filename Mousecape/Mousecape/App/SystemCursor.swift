@@ -72,16 +72,31 @@ enum SystemCursor {
         return image
     }
 
-    private static func load(_ name: String) -> CGImage? {
+    /// A new drawing of a macOS cursor, with its click point.
+    static func drawing(of identifier: String) -> Drawing? {
+        guard let image = image(for: identifier), let name = files[identifier], let directory = directory(of: name) else { return nil }
+        let info = NSDictionary(contentsOf: directory.appending(path: "info.plist"))
+        let size = CGSize(width: Double(image.width) / scale, height: Double(image.height) / scale)
+        let hotSpot = CGPoint(x: info?["hotx"] as? Double ?? size.width / 2, y: info?["hoty"] as? Double ?? size.height / 2)
+        return Drawing(images: [image], frameDuration: 0.1, hotSpot: hotSpot, size: size)
+    }
+
+    private static let scale = 4.0
+
+    private static func directory(of name: String) -> URL? {
         // Newer systems keep redesigned cursors in a folder named after the release
         let version = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-        let candidates = [folder.appending(path: "macos\(version)/\(name)"), folder.appending(path: name)]
-        guard let directory = candidates.first(where: { FileManager.default.fileExists(atPath: $0.appending(path: "cursor.pdf").path) }),
+        return [folder.appending(path: "macos\(version)/\(name)"), folder.appending(path: name)]
+            .first { FileManager.default.fileExists(atPath: $0.appending(path: "cursor.pdf").path) }
+    }
+
+    private static func load(_ name: String) -> CGImage? {
+        guard let directory = directory(of: name),
               let page = CGPDFDocument(directory.appending(path: "cursor.pdf") as CFURL)?.page(at: 1) else { return nil }
 
         let info = NSDictionary(contentsOf: directory.appending(path: "info.plist"))
         let frames = max(info?["frames"] as? Int ?? 1, 1)
-        let box = page.getBoxRect(.mediaBox), scale = 4.0
+        let box = page.getBoxRect(.mediaBox)
         let height = box.height / Double(frames)
         guard let context = CGContext(data: nil, width: Int(box.width * scale), height: Int(height * scale), bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!,

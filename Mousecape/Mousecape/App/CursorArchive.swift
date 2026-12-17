@@ -46,7 +46,7 @@ struct CursorArchive {
     }
 
     /// Reads lines such as `HKCU,"Control Panel\Cursors","Hand",,"%10%\Cursors\1\link.ani"`.
-    private static func roles(in file: URL) -> [String: String] {
+    static func roles(in file: URL) -> [String: String] {
         guard let data = try? Data(contentsOf: file), data.count < 1_000_000,
               let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) ?? String(data: data, encoding: .windowsCP1252)
         else { return [:] }

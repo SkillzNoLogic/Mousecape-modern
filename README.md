@@ -31,9 +31,17 @@ Drop several files, or a whole folder, to import them at once. Put them all in o
 
 Choose Explore in the sidebar to browse [Cursors-4U](https://www.cursors-4u.com) inside Mousecape. Open a cursor or set and press Install to add it to your capes.
 
+## Can I draw my own?
+
+Choose Draw in the sidebar for a cursor editor with layers, animation frames and pixel or smooth brushes. Start blank, from an image, or from a macOS cursor, and press Use Cursor to add it to a cape.
+
+## What else can it do?
+
+Settings has a menu bar switcher, separate capes for Light and Dark Mode, cursor shadows, left-handed cursors and automatic updates. Finder shows previews of `.cape`, `.ani` and `.cur` files.
+
 ## How do animated cursors work?
 
-Drop an animated GIF, several images (one per frame), or one image with all of the frames stacked on top of each other vertically. You can adjust the number of frames and their duration in the inspector. macOS allows up to 24 frames.
+Drop an animated GIF, several images (one per frame), or one image with all of the frames stacked on top of each other vertically. You can adjust the number of frames and their duration in the inspector. Capes keep up to 512 frames. macOS plays 24 by itself; Mousecape plays longer animations in full while it is open, or all the time with "Run in the background" turned on in Settings.
 
 ## How do I build it?
 
@@ -45,7 +53,11 @@ Tell your friends.
 
 ## Where can I get a copy of this sweet tool?
 
-In the [releases section](https://github.com/alexzielenski/Mousecape/releases) of this GitHub page. There are stable reases there. **The current version is 1813**.
+Download the disk image from the [latest release](https://github.com/SkillzNoLogic/Mousecape-modern/releases/latest) and drag Mousecape to Applications. It needs macOS 26 and updates itself.
+
+The app isn't notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to System Settings > Privacy & Security and click Open Anyway.
+
+This is a modernized version of [Alex Zielenski's Mousecape](https://github.com/alexzielenski/Mousecape), whose releases are [over there](https://github.com/alexzielenski/Mousecape/releases).
 
 ## There's now the beginning of a wiki
 

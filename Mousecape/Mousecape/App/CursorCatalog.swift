@@ -117,6 +117,43 @@ struct CursorKind: Identifiable, Hashable {
         return roles.first { $0.1.contains(where: words.contains) }.flatMap { byID[$0.0] }
     }
 
+    /// Cursors that look alike on the Mac, edited as one in the simple view. Everything else stands alone.
+    private static let groups: [(name: String, members: [String])] = {
+        func core(_ numbers: Int...) -> [String] { numbers.map { "com.apple.cursor.\($0)" } }
+        func named(_ name: String) -> String { "com.apple.coregraphics.\(name)" }
+        return [
+            ("Arrow", [arrowID, named("ArrowCtx")] + core(24)),
+            ("Pointing Hand", core(13)),
+            ("Text", [named("IBeam"), named("IBeamXOR")]),
+            ("Wait", [named("Wait")]),
+            ("Busy", core(4, 14, 15, 16)),
+            ("Crosshair", core(7, 8)),
+            ("Grab", core(12, 11)),
+            ("Copy", [named("Copy")] + core(5)),
+            ("Link", [named("Alias")] + core(2)),
+            ("Not Allowed", core(3)),
+            ("Help", core(40)),
+            ("Move", core(39) + [named("Move")]),
+            ("Resize ↔", core(28, 27, 38, 19, 17, 18)),
+            ("Resize ↕", core(32, 31, 36, 23, 21, 22)),
+            ("Resize ⤢", core(30, 29, 37)),
+            ("Resize ⤡", core(34, 33, 35)),
+            ("Vertical Text", core(26)),
+            ("Cell", core(41, 20)),
+            ("Zoom In", core(42)),
+            ("Zoom Out", core(43)),
+            ("Screenshot", core(10, 9)),
+            ("Poof", core(25)),
+        ]
+    }()
+
+    /// One entry per group, carrying the identifier of its first member.
+    static let simple: [CursorKind] = groups.map { CursorKind(id: $0.members[0], name: $0.name, category: kind(for: $0.members[0]).category) }
+
+    static func group(of identifier: String) -> [String] {
+        groups.first { $0.members.contains(identifier) }?.members ?? [identifier]
+    }
+
     /// The names Windows itself uses for the cursors it can replace.
     static let windowsRoles = [
         "arrow": arrowID, "help": "com.apple.cursor.40", "appstarting": "com.apple.cursor.4", "wait": "com.apple.coregraphics.Wait",

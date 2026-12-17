@@ -34,7 +34,7 @@ final class KeyValueObserver: NSObject {
 final class CursorModel: Identifiable {
     @ObservationIgnored let cursor: MCCursor
     @ObservationIgnored private var observer: KeyValueObserver?
-    @ObservationIgnored private var cachedFrames: [CGImage]?
+    @ObservationIgnored private var cachedStill: CGImage?
     @ObservationIgnored private var cachedPalette: [Color]?
     private var revision = 0
 
@@ -43,7 +43,8 @@ final class CursorModel: Identifiable {
     init(_ cursor: MCCursor) {
         self.cursor = cursor
         observer = KeyValueObserver(cursor, keys: ["identifier", "frameDuration", "frameCount", "size", "hotSpot", "representations"]) { [weak self] _ in
-            self?.cachedFrames = nil
+            self?.cachedStill = nil
+            if let self { Self.unpacked.removeObject(forKey: self) }
             self?.cachedPalette = nil
             self?.revision += 1
         }
@@ -115,31 +116,68 @@ final class CursorModel: Identifiable {
 
     static let standardScales: [MCCursorScale] = [.scale100, .scale200, .scale500, .scale1000]
 
-    private var representations: [String: NSBitmapImageRep] {
-        tracked(cursor.representations as? [String: NSBitmapImageRep] ?? [:])
+    /// Unpacked animations, which the system may drop at any time.
+    private static let unpacked: NSCache<CursorModel, NSArray> = {
+        let cache = NSCache<CursorModel, NSArray>()
+        cache.totalCostLimit = 24_000_000
+        return cache
+    }()
+
+    private var scales: [Int] { tracked(cursor.scales.compactMap { Int($0) }.sorted()) }
+
+    private func rep(_ scale: Int) -> NSBitmapImageRep? {
+        MCCursorScale(rawValue: UInt(scale)).flatMap { cursor.representation(for: $0) as? NSBitmapImageRep }
     }
 
-    private var largestRep: NSBitmapImageRep? {
-        representations.values.max { $0.pixelsWide < $1.pixelsWide }
-    }
+    private var largestRep: NSBitmapImageRep? { scales.last.flatMap(rep) }
 
-    var hasImage: Bool { !representations.isEmpty }
-    var hasHighResolution: Bool { representations.keys.contains { (Int($0) ?? 0) >= 200 } }
+    /// Enough for the largest preview in the app on a Retina display.
+    private var previewScale: Int? { scales.first { $0 >= 500 } ?? scales.last }
 
-    /// The individual animation frames, taken from the sharpest image.
-    var frames: [CGImage] {
+    var hasImage: Bool { !scales.isEmpty }
+    var hasHighResolution: Bool { (scales.last ?? 0) >= 200 }
+
+    /// Every frame from the sharpest image. Takes a lot of memory for long animations, so don't keep it around.
+    var frames: [CGImage] { Self.frames(of: largestRep, count: frameCount) }
+
+    /// The first frame, sized for previews.
+    var still: CGImage? {
         _ = revision
-        if let cachedFrames { return cachedFrames }
-        let frames = Self.frames(of: largestRep, count: frameCount)
-        cachedFrames = frames
+        if let cachedStill { return cachedStill }
+        cachedStill = autoreleasepool { Self.copies(of: previewScale.flatMap(rep), count: frameCount, limit: 1).first }
+        return cachedStill
+    }
+
+    /// All frames, sized for previews.
+    var animation: [CGImage] {
+        _ = revision
+        guard frameCount > 1 else { return [still].compactMap { $0 } }
+        if let known = Self.unpacked.object(forKey: self) as? [CGImage] { return known }
+        let frames = autoreleasepool { Self.copies(of: previewScale.flatMap(rep), count: frameCount, limit: .max) }
+        Self.unpacked.setObject(frames as NSArray, forKey: self, cost: frames.reduce(0) { $0 + $1.bytesPerRow * $1.height })
         return frames
+    }
+
+    func firstFrame(for scale: MCCursorScale) -> CGImage? {
+        guard scales.contains(Int(scale.rawValue)) else { return nil }
+        return autoreleasepool { Self.copies(of: rep(Int(scale.rawValue)), count: frameCount, limit: 1).first }
+    }
+
+    /// Frames that don't keep the whole image they were cut from in memory.
+    private static func copies(of rep: NSBitmapImageRep?, count: Int, limit: Int) -> [CGImage] {
+        frames(of: rep, count: count).prefix(limit).compactMap { frame in
+            let context = CGContext(data: nil, width: frame.width, height: frame.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(frame, in: CGRect(x: 0, y: 0, width: frame.width, height: frame.height))
+            return context?.makeImage()
+        }
     }
 
     /// The cursor's most prominent colors, or none if it is black and white.
     var palette: [Color] {
         _ = revision
         if let cachedPalette { return cachedPalette }
-        let palette = frames.first.map(Self.palette) ?? []
+        let palette = still.map(Self.palette) ?? []
         cachedPalette = palette
         return palette
     }
@@ -165,10 +203,6 @@ final class CursorModel: Identifiable {
         return weights.enumerated().filter { $0.element > 2 }.sorted { $0.element > $1.element }.prefix(2).map {
             Color(hue: (Double($0.offset) + 0.5) / 12, saturation: 0.75, brightness: 0.95)
         }
-    }
-
-    func firstFrame(for scale: MCCursorScale) -> CGImage? {
-        Self.frames(of: representations[String(scale.rawValue)], count: frameCount).first
     }
 
     private static func frames(of rep: NSBitmapImageRep?, count: Int) -> [CGImage] {
@@ -208,7 +242,7 @@ final class CursorModel: Identifiable {
     /// Sets the artwork for one resolution, leaving the others alone.
     func setImages(_ imported: ImportedImages, for scale: MCCursorScale) throws {
         var images = imported
-        let hasOthers = representations.keys.contains { $0 != String(scale.rawValue) }
+        let hasOthers = scales.contains { $0 != Int(scale.rawValue) }
         if hasOthers {
             if images.frames.count == 1, frameCount > 1 {
                 images = images.split(into: frameCount) ?? images
@@ -240,8 +274,8 @@ final class CursorModel: Identifiable {
     }
 
     private func removeAllImages() {
-        for key in representations.keys {
-            if let value = UInt(key), let old = MCCursorScale(rawValue: value) { cursor.removeRepresentation(for: old) }
+        for scale in scales {
+            if let old = MCCursorScale(rawValue: UInt(scale)) { cursor.removeRepresentation(for: old) }
         }
     }
 
@@ -273,7 +307,7 @@ final class CapeModel: Identifiable {
 
     init(_ library: MCCursorLibrary) {
         self.library = library
-        observer = KeyValueObserver(library, keys: ["name", "author", "identifier", "version", "hiDPI", "dirty", "cursors"]) { [weak self] key in
+        observer = KeyValueObserver(library, keys: ["name", "author", "identifier", "version", "hiDPI", "playsAnimation", "dirty", "cursors"]) { [weak self] key in
             guard let self else { return }
             if key == "cursors" { self.reloadCursors() }
             if key == "name" { self.onRename?() }
@@ -316,6 +350,14 @@ final class CapeModel: Identifiable {
         get { tracked(library.version?.doubleValue ?? 1) }
         set { if newValue != library.version?.doubleValue { library.version = NSNumber(value: newValue) } }
     }
+
+    /// Off to apply animated cursors as their first frame.
+    var playsAnimation: Bool {
+        get { tracked(library.playsAnimation) }
+        set { if newValue != library.playsAnimation { library.playsAnimation = newValue } }
+    }
+
+    var hasAnimation: Bool { cursors.contains { $0.frameCount > 1 } }
 
     /// Doubles as the file name, so it has to be unique and free of slashes.
     var identifier: String {
@@ -376,7 +418,8 @@ final class CapeModel: Identifiable {
         library.addCursor(cursor)
     }
 
-    func remove(_ model: CursorModel) {
-        library.removeCursor(model.cursor)
+    /// Goes back to the macOS cursor in these slots.
+    func clear(_ slots: [String]) {
+        for cursor in cursors where slots.contains(cursor.identifier) { library.removeCursor(cursor.cursor) }
     }
 }

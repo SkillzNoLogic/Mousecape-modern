@@ -9,15 +9,14 @@ struct SpriteView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let frames = cursor.frames
         Group {
-            if frames.count > 1, isAnimated, !reduceMotion {
+            if cursor.frameCount > 1, isAnimated, !reduceMotion, case let frames = cursor.animation, frames.count > 1 {
                 let duration = max(cursor.frameDuration, 0.02)
                 TimelineView(.periodic(from: .now, by: duration)) { context in
                     let step = Int(context.date.timeIntervalSinceReferenceDate / duration)
                     image(frames[step % frames.count])
                 }
-            } else if let frame = frames.first {
+            } else if let frame = cursor.still {
                 image(frame)
             }
         }
@@ -54,7 +53,7 @@ extension View {
     /// Turns the real pointer into the given cursor while it is over this view.
     @ViewBuilder
     func pointerPreview(of cursor: CursorModel?) -> some View {
-        if let cursor, let frame = cursor.frames.first, cursor.size.width > 0, cursor.size.height > 0 {
+        if let cursor, let frame = cursor.still, cursor.size.width > 0, cursor.size.height > 0 {
             pointerStyle(.image(Image(decorative: frame, scale: Double(frame.width) / cursor.size.width),
                                 hotSpot: UnitPoint(x: cursor.hotSpot.x / cursor.size.width,
                                                    y: cursor.hotSpot.y / cursor.size.height)))

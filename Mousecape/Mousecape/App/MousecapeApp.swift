@@ -23,6 +23,12 @@ struct MousecapeApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         LibraryStore.shared.applyOnLaunch()
+        FramePlayer.shared().start()
+        _ = AppUpdater.shared
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        FramePlayer.shared().stop()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -36,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let store = LibraryStore.shared
         sender.keyWindow?.makeFirstResponder(nil)
+        store.saveDrawing()
         let unsaved = store.unsavedCapes
         guard !unsaved.isEmpty else { return .terminateNow }
 
@@ -76,6 +83,10 @@ struct MousecapeCommands: Commands {
     var body: some Commands {
         let cape = store.selectedCape
 
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…", systemImage: "arrow.down.circle") { AppUpdater.shared.check() }
+                .disabled(!AppUpdater.shared.canCheck)
+        }
         CommandGroup(replacing: .newItem) {
             Button("New Cape", systemImage: "plus") { store.newCape() }
                 .keyboardShortcut("n")
@@ -107,6 +118,8 @@ struct MousecapeCommands: Commands {
                 .keyboardShortcut("h", modifiers: [.command, .shift])
             Button("Explore", systemImage: "safari") { store.explore() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+            Button("Draw", systemImage: "paintbrush.pointed") { store.draw() }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
             Button(store.isInspectorPresented ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing") {
                 store.isInspectorPresented.toggle()
             }

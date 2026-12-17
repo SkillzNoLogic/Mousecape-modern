@@ -30,6 +30,7 @@ void restoreCursorForIdentifier(NSString *ident) {
 }
 
 void resetAllCursors(void) {
+    MCCursorsWillChange();
     MMLog("Restoring cursors...");
     
     // Backup main cursors first
@@ -55,4 +56,6 @@ void resetAllCursors(void) {
         MMLog(BOLD GREEN "Successfully restored all cursors." RESET);
     } else
         MMLog(BOLD RED "Received an error while restoring core cursors." RESET);
+    MCSynchronizePreferences();
+    MCCursorsWillChange();
 }

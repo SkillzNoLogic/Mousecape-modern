@@ -14,9 +14,14 @@
 #import <Cocoa/Cocoa.h>
 #import "scale.h"
 
+BOOL (*MCCapeApplier)(NSString *path) = applyCapeAtPath;
+
 NSString *appliedCapePathForUser(NSString *user) {
     NSString *home = NSHomeDirectoryForUser(user);
     NSString *ident =     MCDefaultFor(@"MCAppliedCursor", user, (NSString *)kCFPreferencesCurrentHost);
+    // Nothing is applied
+    if (!ident)
+        return nil;
     NSString *appSupport = [home stringByAppendingPathComponent:@"Library/Application Support"];
     return [[[appSupport stringByAppendingPathComponent:@"Mousecape/capes"] stringByAppendingPathComponent:ident] stringByAppendingPathExtension:@"cape"];
 }
@@ -32,7 +37,7 @@ static void UserSpaceChanged(SCDynamicStoreRef	store, CFArrayRef changedKeys, vo
     
     NSString *appliedPath = appliedCapePathForUser((NSString *)currentConsoleUser);
     MMLog(BOLD GREEN "User Space Changed to %s, applying cape..." RESET, [(__bridge NSString *)currentConsoleUser UTF8String]);
-    if (!applyCapeAtPath(appliedPath)) {
+    if (!MCCapeApplier(appliedPath)) {
         MMLog(BOLD RED "Application of cape failed" RESET);
     }
     
@@ -45,7 +50,7 @@ void reconfigurationCallback(CGDirectDisplayID display,
     	CGDisplayChangeSummaryFlags flags,
     	void *userInfo) {
     MMLog("Reconfigure user space");
-    applyCapeAtPath(appliedCapePathForUser(NSUserName()));
+    MCCapeApplier(appliedCapePathForUser(NSUserName()));
     float scale;
     CGSGetCursorScale(CGSMainConnectionID(), &scale);
     CGSSetCursorScale(CGSMainConnectionID(), scale + .3);
@@ -53,7 +58,7 @@ void reconfigurationCallback(CGDirectDisplayID display,
 }
 
 
-void listener(void) {
+void startListening(void) {
     SCDynamicStoreRef store = SCDynamicStoreCreate(NULL, CFSTR("com.apple.dts.ConsoleUser"), UserSpaceChanged, NULL);
     assert(store != NULL);
     
@@ -75,16 +80,17 @@ void listener(void) {
     MMLog(BOLD CYAN "Listening for User changes" RESET);
     
     // Apply the cape for the user on load
-    applyCapeAtPath(appliedCapePathForUser(NSUserName()));
+    MCCapeApplier(appliedCapePathForUser(NSUserName()));
     setCursorScale(defaultCursorScale());
     
-    CFRunLoopAddSource(CFRunLoopGetCurrent(), rls, kCFRunLoopDefaultMode);
-    CFRunLoopRun();
+    CFRunLoopAddSource(CFRunLoopGetMain(), rls, kCFRunLoopCommonModes);
 
-    // Cleanup
-    CFRunLoopSourceInvalidate(rls);
-    CFRelease(rls);
+    // The store and its source stay alive for as long as the process does
     CFRelease(keys);
     CFRelease(key);
-    CFRelease(store);
+}
+
+void listener(void) {
+    startListening();
+    CFRunLoopRun();
 }

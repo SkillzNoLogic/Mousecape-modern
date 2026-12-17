@@ -32,6 +32,9 @@ NSString *alternateIdentifierForCursor(NSString *identifier) {
 
 NSString *MCErrorDomain = @"com.alexzielenski.mousecape.error";
 
+const NSUInteger MCMaximumRegisteredFrames           = 24;
+const NSUInteger MCMaximumStoredFrames               = 512;
+
 const CGFloat   MCCursorCreatorVersion               = 2.0;
 const CGFloat   MCCursorParserVersion                = 2.0;
 
@@ -44,6 +47,7 @@ const NSString *MCCursorDictionaryHiDPIKey           = @"HiDPI";
 const NSString *MCCursorDictionaryIdentifierKey      = @"Identifier";
 const NSString *MCCursorDictionaryCapeNameKey        = @"CapeName";
 const NSString *MCCursorDictionaryCapeVersionKey     = @"CapeVersion";
+const NSString *MCCursorDictionaryPlaysAnimationKey  = @"PlaysAnimation";
 
 const NSString *MCCursorDictionaryFrameCountKey      = @"FrameCount";
 const NSString *MCCursorDictionaryFrameDuratiomKey   = @"FrameDuration";

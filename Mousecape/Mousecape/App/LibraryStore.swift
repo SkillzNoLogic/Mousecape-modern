@@ -6,8 +6,19 @@ import UniformTypeIdentifiers
 extension UTType {
     static let cape = UTType("com.alexzielenski.mousecape.cape") ?? UTType(filenameExtension: "cape")!
     static let animatedCursor = UTType("com.microsoft.ani") ?? UTType(filenameExtension: "ani")!
-    static let staticCursor = UTType(filenameExtension: "cur")!
+    static let staticCursor = UTType("com.microsoft.cur") ?? UTType(filenameExtension: "cur")!
     static let mightyMouse = UTType(filenameExtension: "MightyMouse") ?? .propertyList
+}
+
+extension [UTType] {
+    /// Every type registered for these extensions. Another cursor app can claim .cape or .ani files under a type of
+    /// its own, and open panels gray out files whose type isn't listed.
+    private static func all(_ extensions: String...) -> [UTType] {
+        extensions.flatMap { UTType.types(tag: $0, tagClass: .filenameExtension, conformingTo: nil) }
+    }
+
+    static var capeFiles: [UTType] { [.cape, .mightyMouse] + all("cape") }
+    static var cursorFiles: [UTType] { [.animatedCursor, .staticCursor] + all("ani", "cur") }
 }
 
 /// Where imported cursors end up.
@@ -44,6 +55,8 @@ final class LibraryStore {
         let failed: [String]
         /// A better name for a new cape than the file's.
         var capeName: String?
+        /// The cape to add to, instead of the open one.
+        var cape: CapeModel.ID?
         var progress: Double?
     }
 
@@ -63,17 +76,61 @@ final class LibraryStore {
     var selectedCapeID: CapeModel.ID? {
         didSet {
             if selectedCapeID != oldValue { selectedSlot = nil }
-            isExploring = false
+            page = .home
         }
     }
-    /// Whether the cape browser is shown instead of the homepage.
-    private(set) var isExploring = false
+    enum Page {
+        case home, explore, draw
+    }
+
+    /// What is shown while no cape is open.
+    private(set) var page = Page.home
     /// Created on the first visit, so nothing is loaded from the internet before that.
     @ObservationIgnored private(set) lazy var browser = ExploreBrowser(store: self)
 
     func explore() {
         selectedCapeID = nil
-        isExploring = true
+        page = .explore
+    }
+
+    @ObservationIgnored private(set) lazy var editor = CursorEditor()
+
+    func draw() {
+        hasOpenedEditor = true
+        selectedCapeID = nil
+        page = .draw
+    }
+
+    private var hasOpenedEditor = false
+
+    func saveDrawing() {
+        if hasOpenedEditor { editor.saveDraft() }
+    }
+
+    var isDrawing: Bool { selectedCapeID == nil && page == .draw }
+
+    /// Opens a cape's cursor, or the macOS one where the cape has none, in the drawing editor.
+    func draw(_ slot: String, in cape: CapeModel) {
+        let name = CursorKind.kind(for: slot).name
+        let origin = CursorEditor.Origin(cape: cape.id, name: "\(name) in \(cape.name)", slot: slot)
+        if let cursor = cape.cursor(for: slot), cursor.hasImage {
+            editor.open(Drawing(images: cursor.frames, frameDuration: cursor.frameDuration, hotSpot: cursor.hotSpot, size: cursor.size), origin: origin)
+        } else if let drawing = SystemCursor.drawing(of: slot) {
+            editor.open(drawing, origin: origin)
+        } else {
+            editor.open(Drawing(side: 64), origin: origin)
+        }
+        draw()
+    }
+
+    /// Hands the drawing to the import sheet, which asks for the slot, click point and cape.
+    func useDrawing() {
+        guard !editor.drawing.isEmpty else {
+            show("Nothing Drawn Yet", "Draw something first, or start from an existing cursor.")
+            return
+        }
+        guard let cursor = CursorImport(drawing: editor.drawing, name: editor.origin?.name ?? "My Cursor") else { return }
+        pendingImport = PendingImport(cursors: [cursor], slot: editor.origin?.slot, failed: [], capeName: "My Cursors", cape: editor.origin?.cape)
     }
 
     /// Identifier of the selected cursor type, whether or not the cape fills it.
@@ -95,6 +152,9 @@ final class LibraryStore {
         let directory = URL.applicationSupportDirectory.appending(path: "Mousecape/capes", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         controller = MCLibraryController(url: directory)
+        DistributedNotificationCenter.default().addObserver(forName: .MCAppliedCapeChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.controller.refreshAppliedCape() }
+        }
         observer = KeyValueObserver(controller, keys: ["capes", "appliedCape"]) { [weak self] _ in self?.reload() }
         reload()
     }
@@ -114,7 +174,14 @@ final class LibraryStore {
         capes = updated
         sort()
         appliedCape = capes.first { $0.library === controller.appliedCape }
+        writeIndex()
         if selectedCape == nil { selectedCapeID = nil }
+    }
+
+    /// Names for the helper's menu, so it doesn't have to open every cape to read them.
+    private func writeIndex() {
+        let names = capes.filter { !$0.cursors.isEmpty }.map { ["identifier": $0.identifier, "name": $0.name] }
+        try? PropertyListEncoder().encode(names).write(to: .applicationSupportDirectory.appending(path: "Mousecape/Index.plist"), options: .atomic)
     }
 
     private func sort() {
@@ -156,7 +223,10 @@ final class LibraryStore {
             return
         }
         if cape.isDirty, !write(cape) { return }
-        if !controller.applyCape(cape.library) {
+        if controller.applyCape(cape.library) {
+            rememberForAppearance(cape)
+            notifyHelper()
+        } else {
             show("“\(cape.name)” Couldn’t Be Applied", "macOS rejected one of its cursors. Your default cursors can be brought back with Restore Default Cursors.")
         }
     }
@@ -166,18 +236,34 @@ final class LibraryStore {
             return "“\(cursor.kind.name)” has no image. Add one or remove the cursor."
         }
         if let cursor = cape.sortedCursors.first(where: { $0.frameCount > ImportedImages.maximumFrames }) {
-            return "“\(cursor.kind.name)” has \(cursor.frameCount) frames. macOS allows up to \(ImportedImages.maximumFrames)."
+            return "“\(cursor.kind.name)” has \(cursor.frameCount) frames. The most it can have is \(ImportedImages.maximumFrames)."
         }
         return nil
     }
 
     func restoreDefaults() {
         controller.restoreCape()
+        notifyHelper()
+    }
+
+    /// Tells the helper that preferences or the applied cape have changed.
+    func notifyHelper() {
+        MCSynchronizePreferences()
+        DistributedNotificationCenter.default().postNotificationName(.MCSettingsChanged, object: nil, userInfo: nil, deliverImmediately: true)
+    }
+
+    /// Applying by hand while capes follow the appearance changes the choice for the current one.
+    private func rememberForAppearance(_ cape: CapeModel) {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: MCPreferencesFollowAppearanceKey) else { return }
+        let isDark = defaults.string(forKey: "AppleInterfaceStyle") == "Dark"
+        defaults.set(cape.identifier, forKey: isDark ? MCPreferencesDarkCapeKey : MCPreferencesLightCapeKey)
     }
 
     /// Re-registers the current cape after a setting that affects how it is drawn has changed.
     func reapply() {
         if let appliedCape { _ = controller.applyCape(appliedCape.library) }
+        notifyHelper()
     }
 
     // MARK: Saving
@@ -192,6 +278,10 @@ final class LibraryStore {
 
     @discardableResult
     private func write(_ cape: CapeModel) -> Bool {
+        defer {
+            writeIndex()
+            MCReleaseUnusedMemory()
+        }
         if cape.isHighResolution, !cape.library.isHiDPI {
             cape.library.undoManager.disableUndoRegistration()
             cape.library.isHiDPI = true
@@ -335,6 +425,19 @@ final class LibraryStore {
 
     // MARK: Cursors
 
+    /// Whether alike cursors are shown and edited as one.
+    var isSimple: Bool = UserDefaults.standard.bool(forKey: "MCSimpleSlots") {
+        didSet {
+            UserDefaults.standard.set(isSimple, forKey: "MCSimpleSlots")
+            if isSimple, let slot = selectedSlot { selectedSlot = CursorKind.group(of: slot)[0] }
+        }
+    }
+
+    /// The slots a change to one of them applies to.
+    func slots(for slot: String) -> [String] {
+        isSimple ? CursorKind.group(of: slot) : [slot]
+    }
+
     func edit(_ slot: String) {
         selectedSlot = slot
         isInspectorPresented = true
@@ -350,7 +453,16 @@ final class LibraryStore {
     func open(_ dropped: [URL], slot: String? = nil, scale: MCCursorScale? = nil) {
         let archives = dropped.filter { $0.pathExtension.lowercased() == "zip" }
         for archive in archives { openArchive(archive) }
-        let urls = dropped.filter { !archives.contains($0) }.flatMap(Self.contents)
+        var urls: [URL] = []
+        for url in dropped where !archives.contains(url) {
+            let contents = Self.contents(of: url)
+            // A Windows pack says itself which file is which cursor
+            if let setup = contents.first(where: { $0.pathExtension.lowercased() == "inf" }), contents != [url] {
+                openPack(contents, roles: CursorArchive.roles(in: setup), name: url.lastPathComponent)
+            } else {
+                urls += contents
+            }
+        }
         func files(_ extensions: Set<String>) -> [URL] {
             urls.filter { extensions.contains($0.pathExtension.lowercased()) }
         }
@@ -379,12 +491,23 @@ final class LibraryStore {
         }
     }
 
+    private func openPack(_ files: [URL], roles: [String: String], name: String) {
+        Task {
+            do {
+                let cape = try await install(files, roles: roles, named: name, source: NSUserName())
+                if let cape { selectedCapeID = cape.id }
+            } catch {
+                show("That Folder Can’t Be Imported", error.localizedDescription)
+            }
+        }
+    }
+
     /// Looks inside folders for capes and cursor files; everything else is returned as it is.
     private static func contents(of url: URL) -> [URL] {
         guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true,
               let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants])
         else { return [url] }
-        let wanted = CursorFile.extensions.union(["cape", "mightymouse"])
+        let wanted = CursorFile.extensions.union(["cape", "mightymouse", "inf"])
         return files.compactMap { $0 as? URL }.filter { wanted.contains($0.pathExtension.lowercased()) }
     }
 
@@ -392,8 +515,10 @@ final class LibraryStore {
         guard let cape = selectedCape else { return }
         do {
             let images = try ImportedImages.read(urls)
-            try cape.update(slot) { cursor in
-                if let scale { try cursor.setImages(images, for: scale) } else { try cursor.replaceImages(with: images) }
+            for slot in slots(for: slot) {
+                try cape.update(slot) { cursor in
+                    if let scale { try cursor.setImages(images, for: scale) } else { try cursor.replaceImages(with: images) }
+                }
             }
             edit(slot)
         } catch {
@@ -427,11 +552,13 @@ final class LibraryStore {
         }
         let archive = try CursorArchive(unpacking: file)
         defer { archive.cleanUp() }
+        return try await install(archive.files, roles: archive.roles, named: name, source: source)
+    }
 
-        let capes = archive.files.filter { $0.pathExtension.lowercased() == "cape" }
+    private func install(_ files: [URL], roles: [String: String], named name: String, source: String) async throws -> CapeModel? {
+        let capes = files.filter { $0.pathExtension.lowercased() == "cape" }
         if !capes.isEmpty { importCapes(at: capes) }
-        let (imports, failed) = CursorImport.read(archive.files.filter { CursorFile.extensions.contains($0.pathExtension.lowercased()) },
-                                                  roles: archive.roles)
+        let (imports, failed) = CursorImport.read(files.filter { CursorFile.extensions.contains($0.pathExtension.lowercased()) }, roles: roles)
         guard !imports.isEmpty else {
             if capes.isEmpty { throw MousecapeError("There are no cursors in that download.") }
             return nil
@@ -594,6 +721,12 @@ final class LibraryStore {
         return [text, selectedCape?.library.undoManager, controller.undoManager].compactMap { $0 }
     }
 
-    func undo() { undoManagers.first { $0.canUndo }?.undo() }
-    func redo() { undoManagers.first { $0.canRedo }?.redo() }
+    func undo() {
+        if isDrawing, !(NSApp.keyWindow?.firstResponder is NSTextView) { return editor.undo() }
+        undoManagers.first { $0.canUndo }?.undo()
+    }
+    func redo() {
+        if isDrawing, !(NSApp.keyWindow?.firstResponder is NSTextView) { return editor.redo() }
+        undoManagers.first { $0.canRedo }?.redo()
+    }
 }

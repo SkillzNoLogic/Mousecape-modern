@@ -8,6 +8,9 @@
 
 #import "MCCursor.h"
 #import "NSBitmapImageRep+ColorSpace.h"
+#import <ImageIO/ImageIO.h>
+#import <objc/runtime.h>
+
 MCCursorScale cursorScaleForScale(CGFloat scale) {
     if (scale < 0.0)
         return MCCursorScaleNone;
@@ -16,7 +19,8 @@ MCCursorScale cursorScaleForScale(CGFloat scale) {
 }
 
 @interface MCCursor ()
-@property (readwrite, strong) NSMutableDictionary<NSString *, NSBitmapImageRep *> *representations;
+/// Image files by scale. Unpacked, a single long animation can take 100 MB.
+@property (readwrite, strong) NSMutableDictionary<NSString *, NSData *> *representations;
 - (NSInteger)framesForScale:(MCCursorScale)scale;
 - (BOOL)_readFromDictionary:(NSDictionary *)dictionary ofVersion:(CGFloat)version;
 @end
@@ -101,11 +105,14 @@ MCCursorScale cursorScaleForScale(CGFloat scale) {
             //            self.repeatCount   = repeatCount.unsignedIntegerValue;
             
             for (NSData *data in reps) {
-                // data in v2.0 documents are saved as PNGs
-                NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithData:data];
-                rep.size = NSMakeSize(self.size.width, self.size.height * self.frameCount);
-
-                [self setRepresentation:rep.retaggedSRGBSpace forScale:cursorScaleForScale(rep.pixelsWide / pointsWide.doubleValue)];
+                // Reads only the header
+                CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+                NSDictionary *properties = source ? CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL)) : nil;
+                if (source)
+                    CFRelease(source);
+                double pixelsWide = [properties[(__bridge NSString *)kCGImagePropertyPixelWidth] doubleValue];
+                if (pixelsWide > 0)
+                    self.representations[[NSString stringWithFormat:@"%lu", (unsigned long)cursorScaleForScale(pixelsWide / pointsWide.doubleValue)]] = [self.class sharedData:data];
             }
             
             self.size          = NSMakeSize(pointsWide.doubleValue, pointsHigh.doubleValue);
@@ -126,13 +133,7 @@ MCCursorScale cursorScaleForScale(CGFloat scale) {
     drep[MCCursorDictionaryPointsWideKey]    = @(self.size.width);
     drep[MCCursorDictionaryPointsHighKey]    = @(self.size.height);
     
-    NSMutableArray *pngs = [NSMutableArray array];
-    for (NSString *key in self.representations) {
-        NSBitmapImageRep *rep = self.representations[key];
-        pngs[pngs.count] = [rep.ensuredSRGBSpace TIFFRepresentationUsingCompression:NSTIFFCompressionLZW factor:1.0];
-    }
-    
-    drep[MCCursorDictionaryRepresentationsKey] = pngs;
+    drep[MCCursorDictionaryRepresentationsKey] = self.representations.allValues;
     
     return drep;
 }
@@ -185,7 +186,7 @@ MCCursorScale cursorScaleForScale(CGFloat scale) {
     NSString *key = [@"cursorRep" stringByAppendingFormat:@"%lu", scale];
     [self willChangeValueForKey:key];
     if (imageRep)
-        [self.representations setObject:imageRep forKey:[NSString stringWithFormat:@"%lu", (unsigned long)scale, nil]];
+        [self.representations setObject:[self.class dataForRepresentation:imageRep] forKey:[NSString stringWithFormat:@"%lu", (unsigned long)scale, nil]];
     else
         [self.representations removeObjectForKey:[NSString stringWithFormat:@"%lu", (unsigned long)scale, nil]];
 
@@ -268,8 +269,51 @@ MCCursorScale cursorScaleForScale(CGFloat scale) {
     [self setRepresentation:nil forScale:scale];
 }
 
+/// Moves large data to a temporary file that is read as needed, so it doesn't occupy memory. The file has no name
+/// anymore once it is open, so it disappears with the last use, even after a crash.
++ (NSData *)mappedData:(NSData *)data {
+    if (data.length < 64 * 1024)
+        return data;
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID UUID].UUIDString];
+    NSData *mapped = [data writeToFile:path atomically:NO] ? [NSData dataWithContentsOfFile:path options:NSDataReadingMappedAlways error:NULL] : nil;
+    unlink(path.fileSystemRepresentation);
+    return mapped.length == data.length ? mapped : data;
+}
+
+/// Returns one object for equal data. Cape files store repeated artwork once, but reading them makes a copy for
+/// every cursor that uses it.
++ (NSData *)sharedData:(NSData *)data {
+    static NSHashTable<NSData *> *known;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ known = [NSHashTable weakObjectsHashTable]; });
+    @synchronized (known) {
+        NSData *existing = [known member:data];
+        if (existing)
+            return existing;
+        data = [self mappedData:data];
+        [known addObject:data];
+        return data;
+    }
+}
+
+/// Compresses an image once, even when it is used for many cursors.
++ (NSData *)dataForRepresentation:(NSBitmapImageRep *)rep {
+    static const char key;
+    NSData *data = objc_getAssociatedObject(rep, &key);
+    if (!data) {
+        data = [self sharedData:[rep.ensuredSRGBSpace TIFFRepresentationUsingCompression:NSTIFFCompressionLZW factor:1.0]];
+        objc_setAssociatedObject(rep, &key, data, OBJC_ASSOCIATION_RETAIN);
+    }
+    return data;
+}
+
+- (NSArray<NSString *> *)scales {
+    return self.representations.allKeys;
+}
+
 - (NSImageRep *)representationForScale:(MCCursorScale)scale {
-    return self.representations[[NSString stringWithFormat:@"%lu", (unsigned long)scale, nil]];
+    NSData *data = self.representations[[NSString stringWithFormat:@"%lu", (unsigned long)scale, nil]];
+    return data ? [[NSBitmapImageRep alloc] initWithData:data].retaggedSRGBSpace : nil;
 }
 
 - (NSImageRep *)representationWithScale:(CGFloat)scale {
@@ -278,7 +322,8 @@ MCCursorScale cursorScaleForScale(CGFloat scale) {
 
 - (NSImage *)imageWithAllReps {
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(self.size.width, self.size.height * self.frameCount)];
-    [image addRepresentations:self.representations.allValues];
+    for (NSString *scale in self.representations)
+        [image addRepresentation:[self representationForScale:scale.integerValue]];
     return image;
 }
 

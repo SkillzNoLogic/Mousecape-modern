@@ -35,7 +35,10 @@ extern MCCursorScale cursorScaleForScale(CGFloat scale);
 - (void)removeRepresentationForScale:(MCCursorScale)scale;
 - (void)addFrame:(NSImageRep *)frame forScale:(MCCursorScale)scale;
 
+/// Unpacks the image each time it is called; cursors only keep compressed data.
 - (NSImageRep *)representationForScale:(MCCursorScale)scale;
+/// The scales that have an image, as strings of `MCCursorScale` values. Cheap to read.
+@property (nonatomic, readonly) NSArray<NSString *> *scales;
 - (NSImageRep *)representationWithScale:(CGFloat)scale;
 
 - (NSDictionary *)dictionaryRepresentation;
@@ -43,8 +46,4 @@ extern MCCursorScale cursorScaleForScale(CGFloat scale);
 
 // Derived Properties
 - (NSImage *)imageWithAllReps;
-@end
-
-@interface MCCursor (Properties)
-@property (nonatomic, readonly, strong) NSDictionary *representations;
 @end

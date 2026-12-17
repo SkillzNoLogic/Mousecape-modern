@@ -4,8 +4,8 @@ import UniformTypeIdentifiers
 
 /// One or more frames read from files the user dropped or picked.
 struct ImportedImages {
-    /// The window server rejects cursors with more frames than this.
-    static let maximumFrames = 24
+    /// The most frames kept in a cape. macOS plays up to 24 by itself and `FramePlayer` plays the rest.
+    static let maximumFrames = 512
 
     var frames: [CGImage]
     /// Seconds per frame, when the source file specifies it.
@@ -57,11 +57,11 @@ struct ImportedImages {
         return parts.count == count ? ImportedImages(frames: parts, frameDuration: frameDuration) : nil
     }
 
-    func resized(toWidth newWidth: Int) -> ImportedImages {
+    func resized(toWidth newWidth: Int, isPixelated: Bool = false) -> ImportedImages {
         let newHeight = max(1, Int((Double(height) * Double(newWidth) / Double(width)).rounded()))
         let images = frames.compactMap { frame in
             Self.draw(width: newWidth, height: newHeight) { context in
-                context.interpolationQuality = .high
+                context.interpolationQuality = isPixelated ? .none : .high
                 context.draw(frame, in: CGRect(x: 0, y: 0, width: newWidth, height: newHeight))
             }
         }
@@ -107,13 +107,5 @@ struct ImportedImages {
             }
         }
         return nil
-    }
-}
-
-struct MousecapeError: LocalizedError {
-    let errorDescription: String?
-
-    init(_ message: String) {
-        errorDescription = message
     }
 }

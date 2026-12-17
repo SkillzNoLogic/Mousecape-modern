@@ -16,7 +16,7 @@ struct CursorImportView: View {
     @State private var isPlaying = true
 
     private var isAnimation: Bool { cursorImport.frameCount > 1 }
-    private var slots: [String] { slot == MassImportView.everySlot ? CursorKind.fillable : [slot] }
+    private var slots: [String] { slot == MassImportView.everySlot ? CursorKind.fillable : store.slots(for: slot) }
     private var destination: ImportDestination { target.map(ImportDestination.cape) ?? .new(name: newName) }
     private var targetCape: CapeModel? { store.capes.first { $0.id == target } }
 
@@ -25,7 +25,7 @@ struct CursorImportView: View {
         let count = cursorImport.frameCount
         let length = (cursorImport.frameDuration * Double(count)).formatted(.number.precision(.fractionLength(0...1)))
         return cursorImport.originalStepCount > count
-            ? "\(cursorImport.originalStepCount) frames, reduced to the \(count) macOS allows. Plays at the same speed, \(length) s."
+            ? "\(cursorImport.originalStepCount) frames, reduced to \(count). Plays at the same speed, \(length) s."
             : "\(count) frames, \(length) s"
     }
 
@@ -91,7 +91,7 @@ struct CursorImportView: View {
         .onAppear {
             hotSpot = cursorImport.hotSpot
             slot = pending.slot ?? cursorImport.suggestedKind?.id ?? store.selectedSlot ?? CursorKind.arrowID
-            target = store.selectedCapeID
+            target = pending.cape ?? store.selectedCapeID
             newName = pending.capeName ?? cursorImport.name
             preview = (try? cursorImport.preview()) ?? []
             isPlaying = isAnimation && !reduceMotion
@@ -111,7 +111,7 @@ struct CursorImportView: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
             ScrollView(.horizontal) {
-                HStack(spacing: 4) {
+                LazyHStack(spacing: 4) {
                     ForEach(preview.indices, id: \.self) { index in
                         Button {
                             isPlaying = false
@@ -131,6 +131,7 @@ struct CursorImportView: View {
                 }
             }
             .scrollIndicators(.never)
+            .frame(height: 40)
         }
     }
 

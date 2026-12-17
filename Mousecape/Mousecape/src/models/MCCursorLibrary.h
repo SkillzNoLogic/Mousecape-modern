@@ -24,6 +24,8 @@ extern NSString *const MCLibraryDidSaveNotificationName;
 @property (nonatomic, readonly, getter=isDirty) BOOL dirty;
 @property (nonatomic, assign, getter = isInCloud) BOOL inCloud;
 @property (nonatomic, assign, getter = isHiDPI)   BOOL hiDPI;
+/// NO to apply animated cursors as their first frame.
+@property (nonatomic, assign) BOOL playsAnimation;
 
 + (MCCursorLibrary *)cursorLibraryWithContentsOfFile:(NSString *)path;
 + (MCCursorLibrary *)cursorLibraryWithContentsOfURL:(NSURL *)URL;

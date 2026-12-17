@@ -41,7 +41,8 @@ NSString *const MCLibraryDidSaveNotificationName = @"MCLibraryDidSave";
         @"name":       NSLocalizedString(@"name", @"Undo change cape name suffix"),
         @"author":     NSLocalizedString(@"author", @"Undo change cape author suffix"),
         @"hiDPI":      NSLocalizedString(@"hiDPI", @"Undo change cape hidpi suffix"),
-        @"version":    NSLocalizedString(@"version", @"Undo change cape version suffix")
+        @"version":    NSLocalizedString(@"version", @"Undo change cape version suffix"),
+        @"playsAnimation": NSLocalizedString(@"animation", @"Undo change cape animation suffix")
     };
 }
 
@@ -130,6 +131,7 @@ NSString *const MCLibraryDidSaveNotificationName = @"MCLibraryDidSave";
         self.author         = NSUserName();
         self.hiDPI          = NO;
         self.inCloud        = NO;
+        self.playsAnimation = YES;
         self.identifier     = [NSString stringWithFormat:@"local.%@.Unnamed.%f", self.author, [NSDate timeIntervalSinceReferenceDate]];
         self.version        = @1.0;
         self.cursors        = [NSMutableSet set];
@@ -150,6 +152,7 @@ NSString *const MCLibraryDidSaveNotificationName = @"MCLibraryDidSave";
     lib.name             = self.name;
     lib.author           = self.author;
     lib.hiDPI            = self.hiDPI;
+    lib.playsAnimation   = self.playsAnimation;
     lib.inCloud          = self.inCloud;
     lib.version          = self.version;
     lib.identifier       = [self.identifier stringByAppendingFormat:@".%f", [NSDate timeIntervalSinceReferenceDate]];
@@ -194,6 +197,8 @@ NSString *const MCLibraryDidSaveNotificationName = @"MCLibraryDidSave";
     self.identifier = identifier;
     self.hiDPI      = hiDPI.boolValue;
     self.inCloud    = cloud.boolValue;
+    NSNumber *plays = dictionary[MCCursorDictionaryPlaysAnimationKey];
+    self.playsAnimation = plays ? plays.boolValue : YES;
     
     if (!self.identifier) {
         [self.undoManager enableUndoRegistration];
@@ -345,6 +350,8 @@ const char MCCursorPropertiesContext;
     drep[MCCursorDictionaryAuthorKey]         = self.author;
     drep[MCCursorDictionaryHiDPIKey]          = @(self.isHiDPI);
     drep[MCCursorDictionaryIdentifierKey]     = self.identifier;
+    if (!self.playsAnimation)
+        drep[MCCursorDictionaryPlaysAnimationKey] = @NO;
     
     NSMutableDictionary *cursors = [NSMutableDictionary dictionary];
     for (MCCursor *cursor in self.cursors) {

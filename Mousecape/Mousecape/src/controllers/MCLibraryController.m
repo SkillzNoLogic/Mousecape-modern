@@ -51,17 +51,20 @@
         if ([filename hasPrefix:@"."])
             continue;
 
-        NSURL *fileURL = [NSURL fileURLWithPathComponents:@[ capesPath, filename ]];
-        MCCursorLibrary *library = [MCCursorLibrary cursorLibraryWithContentsOfURL:fileURL];
+        @autoreleasepool {
+            NSURL *fileURL = [NSURL fileURLWithPathComponents:@[ capesPath, filename ]];
+            MCCursorLibrary *library = [MCCursorLibrary cursorLibraryWithContentsOfURL:fileURL];
         
-        if ([library.identifier isEqualToString:applied]) {
-            self.appliedCape = library;
+            if ([library.identifier isEqualToString:applied]) {
+                self.appliedCape = library;
+            }
+        
+            [self addCape:library];
         }
-        
-        [self addCape:library];
     }
     
     [self.undoManager enableUndoRegistration];
+    MCReleaseUnusedMemory();
 }
 
 - (void)importCapeAtURL:(NSURL *)url {
@@ -146,6 +149,14 @@
 - (void)restoreCape {
     resetAllCursors();
     self.appliedCape = nil;
+}
+
+- (void)refreshAppliedCape {
+    MCSynchronizePreferences();
+    NSString *applied = MCDefault(MCPreferencesAppliedCursorKey);
+    MCCursorLibrary *cape = applied ? [self capesWithIdentifier:applied].anyObject : nil;
+    if (cape != self.appliedCape)
+        self.appliedCape = cape;
 }
 
 - (NSSet *)capesWithIdentifier:(NSString *)identifier {
