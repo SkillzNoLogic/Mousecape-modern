@@ -178,10 +178,18 @@ final class LibraryStore {
         if selectedCape == nil { selectedCapeID = nil }
     }
 
-    /// Names for the helper's menu, so it doesn't have to open every cape to read them.
+    /// What the helper's menu shows, so it doesn't have to open every cape.
     private func writeIndex() {
-        let names = capes.filter { !$0.cursors.isEmpty }.map { ["identifier": $0.identifier, "name": $0.name] }
-        try? PropertyListEncoder().encode(names).write(to: .applicationSupportDirectory.appending(path: "Mousecape/Index.plist"), options: .atomic)
+        struct Entry: Encodable {
+            let identifier: String
+            let name: String
+            let icon: Data?
+        }
+        let entries = capes.filter { !$0.cursors.isEmpty }.map { cape in
+            let icon = cape.coverCursor?.still.flatMap { Bitmap(side: 36, image: $0, isPixelated: false).png }
+            return Entry(identifier: cape.identifier, name: cape.name, icon: icon)
+        }
+        try? PropertyListEncoder().encode(entries).write(to: .applicationSupportDirectory.appending(path: "Mousecape/Index.plist"), options: .atomic)
     }
 
     private func sort() {

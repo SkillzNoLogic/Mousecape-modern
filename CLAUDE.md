@@ -41,7 +41,7 @@ Don't copy code from sdmj76/Mousecape-swiftUI: its license forbids redistributio
 The core lives in `Mousecape/mousecloak/` as plain C-style functions (`apply.m`, `backup.m`, `restore.m`, `create.m`, `scale.m`, `listen.m`, `MCDefs.m`, `MCPrefs.m`). It is not a library: each target compiles the files it needs directly, so a new core file must be added to each relevant target's Sources phase in the project file.
 
 - **mousecloak**: CLI that parses options and calls the core functions.
-- **mousecloakHelper**: login item registered by the app's Settings through `SMAppService`. Re-applies the cape at launch, on user switch and on display changes (`startListening()`), and `HelperController` (compiled with ARC) adds the menu bar item, Light/Dark switching and the guard that puts a reset pointer back. App and helper share preferences and tell each other about changes with the distributed notifications in `MCPrefs`.
+- **mousecloakHelper**: login item registered through `SMAppService` and also launched directly by the app (`BackgroundHelper.swift`), because macOS may hold a login item back until it is approved. Re-applies the cape at launch, on user switch and on display changes (`startListening()`), and `HelperController` (compiled with ARC) adds the menu bar item, Light/Dark switching and the guard that puts a reset pointer back. App and helper share preferences and tell each other about changes with the distributed notifications in `MCPrefs`.
 - **Mousecape**: the GUI, which calls the core in-process rather than shelling out to the CLI.
 - **MousecapePreview**, **MousecapeThumbnail**: sandboxed Quick Look extensions for `.cape`, `.ani` and `.cur`. They only use `Mousecape/Shared/`, which the app compiles too, so nothing there may depend on the app.
 

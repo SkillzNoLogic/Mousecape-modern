@@ -23,6 +23,7 @@ struct MousecapeApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         LibraryStore.shared.applyOnLaunch()
+        BackgroundHelper.shared.resume()
         FramePlayer.shared().start()
         _ = AppUpdater.shared
     }
@@ -120,6 +121,10 @@ struct MousecapeCommands: Commands {
                 .keyboardShortcut("e", modifiers: [.command, .shift])
             Button("Draw", systemImage: "paintbrush.pointed") { store.draw() }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
+            Toggle("Show in Menu Bar", isOn: Binding { BackgroundHelper.shared.showsMenuBar } set: {
+                BackgroundHelper.shared.setMenuBar($0)
+                store.notifyHelper()
+            })
             Button(store.isInspectorPresented ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing") {
                 store.isInspectorPresented.toggle()
             }

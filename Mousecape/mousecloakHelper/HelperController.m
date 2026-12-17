@@ -168,6 +168,8 @@ static BOOL applyInTool(NSString *path) {
         NSMenuItem *item = [menu addItemWithTitle:cape[@"name"] action:@selector(chooseCape:) keyEquivalent:@""];
         item.target = self;
         item.representedObject = cape[@"identifier"];
+        item.image = cape[@"icon"] ? [[NSImage alloc] initWithData:cape[@"icon"]] : nil;
+        item.image.size = NSMakeSize(18, 18);
         item.state = [cape[@"identifier"] isEqualToString:applied] ? NSControlStateValueOn : NSControlStateValueOff;
     }
     [menu addItem:[NSMenuItem separatorItem]];

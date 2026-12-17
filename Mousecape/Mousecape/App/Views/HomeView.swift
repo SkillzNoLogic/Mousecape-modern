@@ -4,6 +4,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(LibraryStore.self) private var store
     let search: String
+    private let helper = BackgroundHelper.shared
 
     private let columns = [GridItem(.adaptive(minimum: 230, maximum: 340), spacing: 16)]
 
@@ -52,6 +53,14 @@ struct HomeView: View {
                     .buttonBorderShape(.circle)
                     .help("Restore the macOS cursors")
             }
+            Button(helper.showsMenuBar ? "Hide from Menu Bar" : "Show in Menu Bar", systemImage: helper.showsMenuBar ? "menubar.arrow.up.rectangle" : "menubar.rectangle") {
+                helper.setMenuBar(!helper.showsMenuBar)
+                store.notifyHelper()
+            }
+            .labelStyle(.iconOnly)
+            .buttonBorderShape(.circle)
+            .tint(helper.showsMenuBar ? .accentColor : nil)
+            .help(helper.showsMenuBar ? "Remove the menu bar button" : "Switch capes from the menu bar")
             Menu("Export", systemImage: "square.and.arrow.up") {
                 ForEach(store.capes) { cape in
                     Button(cape.name) { store.export(cape) }

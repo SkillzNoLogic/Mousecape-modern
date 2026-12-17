@@ -76,58 +76,59 @@ private struct GeneralSettings: View {
     }
 }
 
-/// Everything here is done by the login item, so it works while the app is closed.
+/// Everything here is done by the login item, so it works while the app is closed. Turning an option on starts it.
 private struct AutomationSettings: View {
     @Environment(LibraryStore.self) private var store
-    @AppStorage("MCShowMenuBar") private var showsMenuBar = false
     @AppStorage("MCGuardCursors") private var guardsCursors = false
     @AppStorage("MCFollowAppearance") private var followsAppearance = false
     @AppStorage("MCLightCape") private var lightCape = ""
     @AppStorage("MCDarkCape") private var darkCape = ""
-    @State private var status = Self.helper.status
-    @State private var helperError: String?
-
-    private static let helper = SMAppService.loginItem(identifier: "com.alexzielenski.mousecloakhelper")
-
-    private var isRunning: Bool { status == .enabled }
+    private let helper = BackgroundHelper.shared
 
     var body: some View {
         Form {
             Section {
-                Toggle("Run in the background", isOn: Binding { isRunning } set: { setHelper($0) })
-                if status == .requiresApproval {
-                    LabeledContent("Needs your approval") {
+                Toggle("Run in the background", isOn: Binding { helper.isRunning } set: { helper.setRunning($0) })
+                if helper.needsApproval {
+                    LabeledContent("Allow it to start at login") {
                         Button("Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
                     }
                 }
-                if let helperError { Text(helperError).font(.callout).foregroundStyle(.red) }
+                if let error = helper.error { Text(error).font(.callout).foregroundStyle(.red) }
             } footer: {
-                Text("Reapplies your cape when you log in or connect a display. The options below need it.")
+                Text("Reapplies your cape when you log in or connect a display. The options below need it and turn it on.")
             }
 
             Section {
-                Toggle("Show in menu bar", isOn: $showsMenuBar)
-                    .onChange(of: showsMenuBar) { store.notifyHelper() }
-                Toggle("Put my cape back if the pointer resets", isOn: $guardsCursors)
-                    .onChange(of: guardsCursors) { store.notifyHelper() }
+                Toggle("Show in menu bar", isOn: Binding { helper.showsMenuBar } set: {
+                    helper.setMenuBar($0)
+                    store.notifyHelper()
+                })
+                Toggle("Put my cape back if the pointer resets", isOn: option($guardsCursors))
+            } footer: {
+                if helper.showsMenuBar { Text("If your menu bar is full, macOS keeps the button behind the « arrows.") }
             }
-            .disabled(!isRunning)
 
             Section {
-                Toggle("Switch with Light and Dark Mode", isOn: $followsAppearance)
-                    .onChange(of: followsAppearance) { store.notifyHelper() }
-                if followsAppearance {
+                Toggle("Switch with Light and Dark Mode", isOn: option($followsAppearance))
+                if followsAppearance, helper.isRunning {
                     capePicker("Light", selection: $lightCape)
                     capePicker("Dark", selection: $darkCape)
                 }
             } footer: {
-                if followsAppearance { Text("Applying a cape yourself also changes the choice for the current mode.") }
+                if followsAppearance, helper.isRunning { Text("Applying a cape yourself also changes the choice for the current mode.") }
             }
-            .disabled(!isRunning)
         }
         .formStyle(.grouped)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            status = Self.helper.status
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in helper.refresh() }
+    }
+
+    /// Reads as off while the helper isn't running, since nothing would happen.
+    private func option(_ setting: Binding<Bool>) -> Binding<Bool> {
+        Binding { setting.wrappedValue && helper.isRunning } set: { isOn in
+            setting.wrappedValue = isOn
+            if isOn { helper.startIfNeeded() }
+            store.notifyHelper()
         }
     }
 
@@ -138,16 +139,6 @@ private struct AutomationSettings: View {
             ForEach(store.capes.filter { !$0.cursors.isEmpty }) { Text($0.name).tag($0.identifier) }
         }
         .onChange(of: selection.wrappedValue) { store.notifyHelper() }
-    }
-
-    private func setHelper(_ isEnabled: Bool) {
-        helperError = nil
-        do {
-            if isEnabled { try Self.helper.register() } else { try Self.helper.unregister() }
-        } catch {
-            helperError = error.localizedDescription
-        }
-        status = Self.helper.status
     }
 }
 

@@ -18,6 +18,12 @@ int main(int argc, char * argv[]) {
     }
 
     @autoreleasepool {
+        // The login item and the app can both start it
+        for (NSRunningApplication *other in [NSRunningApplication runningApplicationsWithBundleIdentifier:[NSBundle mainBundle].bundleIdentifier]) {
+            if (other.processIdentifier != getpid())
+                return EXIT_SUCCESS;
+        }
+
         NSApplication *application = [NSApplication sharedApplication];
         static HelperController *controller;
         controller = [[HelperController alloc] init];

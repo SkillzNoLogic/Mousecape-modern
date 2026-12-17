@@ -154,7 +154,7 @@ Capes keep all of their frames either way.
 
 | Feature | Details |
 | --- | --- |
-| **Menu bar** | Switch capes without opening the app. |
+| **Menu bar** | Switch capes without opening the app. Turn it on with the menu bar button on the homepage. |
 | **Light and Dark Mode** | A different cape for each, switched automatically. |
 | **Pointer guard** | Puts your cape back when something resets the pointer. |
 | **Pointer** | Size, shadow, and mirrored cursors for left-handed use. |
@@ -170,12 +170,13 @@ Mousecape is meant to run all day without you noticing it.
 | | Memory | CPU |
 | --- | --- | --- |
 | **In the background**, still cursors or up to 24 frames | **6 MB** | **0.06%** |
+| **In the background**, with the menu bar button | **14 MB** | **about 0%** |
 | **In the background**, playing every frame of a 64-frame cursor | **15 MB** | **under 2%** |
 | **App window open**, idle on the homepage | **37 MB** | **about 0%** |
 
 Before it was optimized, the helper took 29 MB and the app 158 MB.
 
-<sub>Measured with version 2.0 on an M2 Pro MacBook Pro running macOS 27.3, with a library of three capes. Memory is the footprint macOS reports, and CPU is the share of one core averaged over 15 to 20 seconds. Larger libraries use more memory while the window is open. With the window closed and <strong>Run in the background</strong> off, nothing runs at all.</sub>
+<sub>Measured with version 2.0, and 2.1 for the menu bar button, on an M2 Pro MacBook Pro running macOS 27.3, with a library of three capes. Memory is the footprint macOS reports, and CPU is the share of one core averaged over 15 to 20 seconds. Larger libraries use more memory while the window is open. With the window closed and <strong>Run in the background</strong> off, nothing runs at all.</sub>
 
 ---
 
@@ -187,6 +188,7 @@ Before it was optimized, the helper took 29 MB and the app 158 MB.
 | **The pointer is back to normal after a restart** | Turn on **Run in the background** in **Settings → Automation**, or open Mousecape. |
 | **Clicks land in the wrong place** | Select the cursor and click the right spot on its preview. Many downloaded cursors have it in the top left corner. |
 | **An animation looks choppy** | Set **Animation Frames** to **Up to 512**. If you imported it with an older version, import the original file again. |
+| **The menu bar button is missing** | Your menu bar is probably full. Click the **«** arrows in it to see the hidden items. |
 | **One app shows a different cursor** | Some apps draw their own cursors, which Mousecape can't change. |
 | **The pointer keeps changing back** | Quit other cursor managers, then try **Put my cape back if the pointer resets**. |
 
