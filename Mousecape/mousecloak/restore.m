@@ -29,7 +29,7 @@ void restoreCursorForIdentifier(NSString *ident) {
     CGSRemoveRegisteredCursor(CGSMainConnectionID(), (char *)ident.UTF8String, false);
 }
 
-void resetAllCursors() {
+void resetAllCursors(void) {
     MMLog("Restoring cursors...");
     
     // Backup main cursors first
@@ -37,6 +37,9 @@ void resetAllCursors() {
     NSString *key = nil;
     while ((key = defaultCursors[i]) != nil) {
         restoreCursorForIdentifier(backupStringForIdentifier(key));
+        NSString *alternate = alternateIdentifierForCursor(key);
+        if (alternate)
+            restoreCursorForIdentifier(backupStringForIdentifier(alternate));
         i++;
     }
 

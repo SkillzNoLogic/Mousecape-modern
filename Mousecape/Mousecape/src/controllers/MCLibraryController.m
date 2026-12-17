@@ -7,7 +7,6 @@
 //
 
 #import "MCLibraryController.h"
-#import "NSOrderedSet+AZSortedInsert.h"
 #import "apply.h"
 #import "restore.h"
 #import "create.h"
@@ -70,6 +69,9 @@
 }
 
 - (void)importCape:(MCCursorLibrary *)lib {
+    if (!lib)
+        return;
+
     if ([[self.capes valueForKeyPath:@"identifier"] containsObject:lib.identifier]) {
         lib.identifier = [lib.identifier stringByAppendingFormat:@".%@", UUID()];
     }
@@ -121,14 +123,12 @@
     
     [self.capes removeObject:cape];
     
-    // Move the file to the trash
-    NSFileManager *manager = [NSFileManager defaultManager];
-    NSURL *destinationURL = [NSURL fileURLWithPath:[[@"~/.Trash" stringByExpandingTildeInPath] stringByAppendingPathComponent:cape.fileURL.lastPathComponent] isDirectory:NO];
-    
-    [manager removeItemAtURL:destinationURL error:NULL];
-    [manager moveItemAtURL:cape.fileURL toURL:destinationURL error:NULL];
+    NSError *error = nil;
+    if (![[NSFileManager defaultManager] trashItemAtURL:cape.fileURL resultingItemURL:NULL error:&error])
+        NSLog(@"error moving cape to the trash: %@", error);
 
-    [[self.undoManager prepareWithInvocationTarget:self] importCapeAtURL:destinationURL];
+    // Undo writes the in-memory cape back, since the app may not be allowed to read the Trash
+    [[self.undoManager prepareWithInvocationTarget:self] importCape:cape];
     if (!self.undoManager.isUndoing) {
         [self.undoManager setActionName:[@"Remove " stringByAppendingString:cape.name]];
     }
@@ -136,10 +136,11 @@
     [self didChangeValueForKey:@"capes" withSetMutation:NSKeyValueMinusSetMutation usingObjects:change];
 }
 
-- (void)applyCape:(MCCursorLibrary *)cape {
-    if (applyCapeAtPath(cape.fileURL.path)) {
-        self.appliedCape = cape;
-    }
+- (BOOL)applyCape:(MCCursorLibrary *)cape {
+    BOOL success = applyCapeAtPath(cape.fileURL.path);
+    // Applying resets the cursors first, so after a failure the previous cape is gone too
+    self.appliedCape = success ? cape : nil;
+    return success;
 }
 
 - (void)restoreCape {
@@ -154,15 +155,19 @@
 
 - (void)willSaveNotification:(NSNotification *)note {
     MCCursorLibrary *cape = note.object;
+    if (cape.library != self)
+        return;
+
     NSURL *oldURL = cape.fileURL;
+    // Only a changed identifier moves the file; otherwise saving overwrites it in place
+    if (!oldURL || [oldURL.path isEqualToString:[self URLForCape:cape].path])
+        return;
+
     [cape setFileURL:[self URLForCape:cape]];
     NSError *error = nil;
-    [[NSFileManager defaultManager] removeItemAtURL:oldURL error:&error];
-
-    if (error) {
-        NSLog(@"error removing cape after rename: %@", error);
+    if (![[NSFileManager defaultManager] moveItemAtURL:oldURL toURL:cape.fileURL error:&error]) {
+        NSLog(@"error moving cape after rename: %@", error);
     }
-
 }
 
 - (BOOL)dumpCursorsWithProgressBlock:(BOOL (^)(NSUInteger current, NSUInteger total))block {

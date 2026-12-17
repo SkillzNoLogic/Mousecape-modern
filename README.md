@@ -19,11 +19,21 @@ There is an example cape file included in this Git Repo located [here for downlo
 
 ## How can I create my own cape?
 
-You can create a new cape document in the Mousecape app by hitting &#8984;N (Command-N) and editing it with &#8984;E. Click the "+" button to add cursors to customize and symply drag your images into the fields provided.
+Press &#8984;N, then drop an image onto the arrow, or choose one in the inspector. Mousecape works out the size and resolution for you. Click the enlarged image to mark the spot that clicks. The overview lists every cursor macOS has; drop an image on any of them to replace it. Anything you leave alone keeps its macOS look. Press &#8984;&#8617; to save and apply.
+
+## Can I use Windows cursors?
+
+Yes. Drop an `.ani` or `.cur` file on the window or on the cursor it should replace. Click the preview to set the spot that clicks, then press Apply. Files of the same cursor in several sizes can be dropped together.
+
+Drop several files, or a whole folder, to import them at once. Put them all in one cape, where each is matched to a cursor type by its file name, or make a separate cape of each. A single file can also be used for every cursor.
 
 ## How do animated cursors work?
 
-When you want to animate a cursor, change the value in the frames field in the edit window and make sure frame duration is how you want it. Next, create an image that has all of your cursor frames stacked on top of each other vertically. Mousecape will traverse down the image for each frame, using a box the same size as whatever you put in the size field.
+Drop an animated GIF, several images (one per frame), or one image with all of the frames stacked on top of each other vertically. You can adjust the number of frames and their duration in the inspector. macOS allows up to 24 frames.
+
+## How do I build it?
+
+Open `Mousecape/Mousecape.xcodeproj` in Xcode 26 or later and run the Mousecape scheme. It requires macOS 26.
 
 ## How can I say thanks?
 

@@ -126,6 +126,16 @@ BOOL applyCape(NSDictionary *dictionary) {
             MMLog("Hooking for %s", key.UTF8String);
             
             BOOL success = applyCapeForIdentifier(cape, key, NO);
+
+            NSString *alternate = alternateIdentifierForCursor(key);
+            bool alternateExists = false;
+            if (alternate)
+                MCIsCursorRegistered(CGSMainConnectionID(), (char *)alternate.UTF8String, &alternateExists);
+            // A cape can also set the alternate itself
+            if (success && alternateExists && !cursors[alternate]) {
+                MMLog("Hooking for %s", alternate.UTF8String);
+                success = applyCapeForIdentifier(cape, alternate, NO);
+            }
             if (!success) {
                 MMLog(BOLD RED "Failed to hook identifier %s for some unknown reason. Bailing out..." RESET, key.UTF8String);
                 return NO;

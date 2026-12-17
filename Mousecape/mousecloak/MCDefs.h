@@ -27,6 +27,9 @@
 #define BOLD    "\033[1m"
 
 extern NSString *defaultCursors[];
+/// Newer versions of macOS draw some cursors from a second registration and ignore the original one.
+/// Returns that second name, or nil if the cursor has none. Whatever is done to a cursor has to be done to both.
+extern NSString *alternateIdentifierForCursor(NSString *identifier);
 extern NSString *MCErrorDomain;
 extern NSDictionary *cursorNameMap;
 
@@ -64,7 +67,7 @@ extern NSDictionary *cursorMap(void);
 extern NSString *nameForCursorIdentifier(NSString *identifier);
 extern NSString *cursorIdentifierForName(NSString *name);
 
-extern NSString *UUID(void);
+extern NSString *UUID(void) NS_SWIFT_NAME(MCUUIDString());
 extern NSDictionary *capeWithIdentifier(NSString *identifier);
 extern void CGImageWriteToFile(CGImageRef image, CFStringRef path);
 extern NSData *pngDataForImage(id image);

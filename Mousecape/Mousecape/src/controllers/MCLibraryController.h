@@ -22,7 +22,8 @@
 - (void)addCape:(MCCursorLibrary *)cape;
 - (void)removeCape:(MCCursorLibrary *)cape;
 
-- (void)applyCape:(MCCursorLibrary *)cape;
+/// Applies the cape as it is saved on disk. Returns NO if any cursor was rejected.
+- (BOOL)applyCape:(MCCursorLibrary *)cape;
 - (void)restoreCape;
 
 - (NSURL *)URLForCape:(MCCursorLibrary *)cape;

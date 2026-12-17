@@ -97,7 +97,10 @@ NSString *const MCLibraryDidSaveNotificationName = @"MCLibraryDidSave";
 
 - (instancetype)initWithCursors:(NSSet *)cursors {
     if ((self = [self init])) {
-        self.cursors = cursors.mutableCopy;
+        self.cursors = cursors.mutableCopy ?: [NSMutableSet set];
+        for (MCCursor *cursor in self.cursors) {
+            [self startObservingCursor:cursor];
+        }
     }
     
     return self;
@@ -139,7 +142,9 @@ NSString *const MCLibraryDidSaveNotificationName = @"MCLibraryDidSave";
 }
 
 - (instancetype)copyWithZone:(NSZone *)zone {
-    MCCursorLibrary *lib = [[MCCursorLibrary allocWithZone:zone] initWithCursors:self.cursors];
+    // Copy the cursors too, so editing the duplicate leaves the original alone
+    NSSet *cursors = [[NSSet alloc] initWithSet:self.cursors copyItems:YES];
+    MCCursorLibrary *lib = [[MCCursorLibrary allocWithZone:zone] initWithCursors:cursors];
     
     [lib.undoManager disableUndoRegistration];
     lib.name             = self.name;
@@ -377,7 +382,7 @@ const char MCCursorPropertiesContext;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:MCLibraryWillSaveNotificationName object:self];
 
-    BOOL success = [self writeToFile:self.fileURL.path atomically:NO];
+    BOOL success = [self writeToFile:self.fileURL.path atomically:YES];
     if (success) {
         [self updateChangeCount:NSChangeCleared];
         [[NSNotificationCenter defaultCenter] postNotificationName:MCLibraryDidSaveNotificationName object:self];
@@ -399,12 +404,13 @@ const char MCCursorPropertiesContext;
 }
 
 - (void)revertToSaved {
-    while (self.isDirty) {
-        [self.undoManager undo];
-    }
-    
-    [self updateChangeCount:NSChangeCleared];
+    // Reload rather than undoing step by step: undoing past the last save never gets back to a clean state
+    NSDictionary *saved = self.fileURL ? [NSDictionary dictionaryWithContentsOfURL:self.fileURL error:NULL] : nil;
+    if (!saved || ![self _readFromDictionary:saved])
+        return;
+
     [self.undoManager removeAllActions];
+    [self updateChangeCount:NSChangeCleared];
 }
 
 - (BOOL)isDirty {

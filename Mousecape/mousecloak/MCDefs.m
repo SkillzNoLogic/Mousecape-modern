@@ -22,6 +22,14 @@ NSString *defaultCursors[] = {
     @"com.apple.coregraphics.Empty",
     nil };
 
+NSString *alternateIdentifierForCursor(NSString *identifier) {
+    if ([identifier isEqualToString:@"com.apple.coregraphics.Arrow"])
+        return @"com.apple.coregraphics.ArrowS";
+    if ([identifier isEqualToString:@"com.apple.coregraphics.IBeam"])
+        return @"com.apple.coregraphics.IBeamS";
+    return nil;
+}
+
 NSString *MCErrorDomain = @"com.alexzielenski.mousecape.error";
 
 const CGFloat   MCCursorCreatorVersion               = 2.0;
@@ -46,7 +54,7 @@ const NSString *MCCursorDictionaryPointsWideKey      = @"PointsWide";
 const NSString *MCCursorDictionaryPointsHighKey      = @"PointsHigh";
 const NSString *MCCursorDictionaryRepresentationsKey = @"Representations";
 
-NSString *UUID() {
+NSString *UUID(void) {
     CFUUIDRef theUUID = CFUUIDCreate(NULL);
     CFStringRef string = CFUUIDCreateString(NULL, theUUID);
     CFRelease(theUUID);
@@ -70,7 +78,7 @@ NSString *MMGet(NSString *prompt) {
 
 void CGImageWriteToFile(CGImageRef image, CFStringRef path) {
 	CFURLRef url = CFURLCreateWithFileSystemPath(NULL, path , kCFURLPOSIXPathStyle, false);
-    CGImageDestinationRef destination = CGImageDestinationCreateWithURL(url, kUTTypePNG, 1, NULL);
+    CGImageDestinationRef destination = CGImageDestinationCreateWithURL(url, CFSTR("public.png"), 1, NULL);
 	CFRelease(url);
 	
     CGImageDestinationAddImage(destination, image, nil);
@@ -91,7 +99,7 @@ NSData *pngDataForImage(id image) {
     // CGImage
     CGImageRef obj = (CGImageRef)image;
     CFMutableDataRef mutableData = CFDataCreateMutable(kCFAllocatorDefault, 0);
-    CGImageDestinationRef dest = CGImageDestinationCreateWithData(mutableData, kUTTypePNG, 1, NULL);
+    CGImageDestinationRef dest = CGImageDestinationCreateWithData(mutableData, CFSTR("public.png"), 1, NULL);
     CGImageDestinationAddImage(dest, obj, NULL);
     CGImageDestinationFinalize(dest);
     
@@ -130,7 +138,7 @@ NSDictionary *capeWithIdentifier(NSString *identifier) {
     return dict;
 }
 
-extern NSDictionary *cursorMap() {
+extern NSDictionary *cursorMap(void) {
     static NSDictionary *cursorNameMap = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -223,6 +231,10 @@ BOOL MCCursorIsPointer(NSString *identifier) {
         NSDictionary *c = cursorMap();
         pointers = [@[ [c allKeysForObject:@"Alias"][0], [c allKeysForObject:@"Arrow"][0], [c allKeysForObject:@"Busy"][0], [c allKeysForObject:@"Closed"][0], [c allKeysForObject:@"Copy Drag"][0], [c allKeysForObject:@"Counting Down"][0], [c allKeysForObject:@"Counting Up"][0], [c allKeysForObject:@"Counting Up/Down"][0], [c allKeysForObject:@"Ctx Menu"][0], [c allKeysForObject:@"Forbidden"][0], [c allKeysForObject:@"Link"][0], [c allKeysForObject:@"Move"][0], [c allKeysForObject:@"Open"][0], [c allKeysForObject:@"Pointing"][0], [c allKeysForObject:@"Poof"][0], [c allKeysForObject:@"Wait"][0], [c allKeysForObject:@"Zoom In"][0], [c allKeysForObject:@"Zoom Out"] ] retain];
     });
+
+    // The alternate arrow is mirrored for left-handed use like the original
+    if ([identifier isEqualToString:alternateIdentifierForCursor(@"com.apple.coregraphics.Arrow")])
+        return YES;
 
     return [pointers containsObject:identifier];
 }

@@ -33,20 +33,16 @@ void backupCursorForIdentifier(NSString *ident) {
     
 }
 
-void backupAllCursors() {
-    bool arrowRegistered = false;
-    MCIsCursorRegistered(CGSMainConnectionID(), (char *)backupStringForIdentifier(@"com.apple.coregraphics.Arrow").UTF8String, &arrowRegistered);
-    
-    if (arrowRegistered) {
-        MMLog("Skipping backup, backup already exists");
-//         we are already backed up
-        return;
-    }
+void backupAllCursors(void) {
+    // Cursors that already have a backup are skipped one by one
     // Backup main cursors first
     NSUInteger i = 0;
     NSString *key = nil;
     while ((key = defaultCursors[i]) != nil) {
         backupCursorForIdentifier(key);
+        NSString *alternate = alternateIdentifierForCursor(key);
+        if (alternate)
+            backupCursorForIdentifier(alternate);
         i++;
     }
     // no need to backup core cursors
