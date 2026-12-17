@@ -29,7 +29,7 @@ struct HomeView: View {
                 .padding(24)
             }
         }
-        .background { Backdrop(colors: store.appliedCape?.palette ?? [.blue, .purple]) }
+        .scrollContentBackground(.hidden)
         .navigationTitle("Home")
         .toolbar(removing: .title)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -124,7 +124,7 @@ private struct CapeCard: View {
         .padding(16)
         .contentShape(.rect(cornerRadius: 26))
         .onTapGesture { store.selectedCapeID = cape.id }
-        .glassEffect(.regular.tint(tint.opacity(isApplied ? 0.35 : 0.12)).interactive(), in: .rect(cornerRadius: 26))
+        .glassEffect(.regular.tint(isApplied ? tint.opacity(0.25) : .black.opacity(0.25)).interactive(), in: .rect(cornerRadius: 26))
         .onHover { isHovering = $0 }
         .contextMenu { CapeActions(cape: cape) }
         .accessibilityElement(children: .contain)
@@ -153,6 +153,7 @@ struct CapeActions: View {
         Button("Apply", systemImage: "checkmark.circle") { store.apply(cape) }
             .disabled(cape.cursors.isEmpty)
         Button("Edit", systemImage: "slider.horizontal.3") { store.selectedCapeID = cape.id }
+        Button("Rename…", systemImage: "pencil") { store.beginRenaming(cape) }
         Divider()
         Button("Export…", systemImage: "square.and.arrow.up") { store.export(cape) }
         Button("Duplicate", systemImage: "plus.square.on.square") { store.duplicate(cape) }

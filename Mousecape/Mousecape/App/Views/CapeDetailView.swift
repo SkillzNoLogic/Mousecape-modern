@@ -49,7 +49,7 @@ struct CapeDetailView: View {
                 }
             }
         }
-        .background { Backdrop(colors: cape.palette) }
+        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
             if cape.isDirty { UnsavedChangesBar(cape: cape).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
@@ -109,9 +109,16 @@ private struct CapeHeader: View {
             .frame(width: 88, height: 88)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(cape.name)
-                    .font(.title.bold())
-                    .lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(cape.name)
+                        .font(.title.bold())
+                        .lineLimit(1)
+                    Button("Rename", systemImage: "pencil") { store.beginRenaming(cape) }
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .buttonStyle(.borderless)
+                        .help("Rename this cape")
+                }
                 Text(summary).foregroundStyle(.secondary)
 
                 HStack(spacing: 8) {
@@ -134,7 +141,7 @@ private struct CapeHeader: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .glassEffect(.regular.tint((cape.palette.first ?? .blue).opacity(0.18)), in: .rect(cornerRadius: 30))
+        .glassEffect(.regular.tint(.black.opacity(0.25)), in: .rect(cornerRadius: 30))
         .padding(.top, 8)
     }
 }
@@ -225,7 +232,7 @@ private struct SlotView: View {
     /// Filled slots stand out in the cape's color; the rest stay nearly transparent.
     private func glass(isFilled: Bool) -> Glass {
         if isSelected { return .regular.tint(.accentColor.opacity(0.35)).interactive() }
-        return isFilled ? .regular.tint((cape.palette.first ?? .blue).opacity(0.22)).interactive() : .clear.interactive()
+        return isFilled ? .regular.tint((cape.palette.first ?? .blue).opacity(0.22)).interactive() : .clear.tint(.black.opacity(0.35)).interactive()
     }
 
     private func status(of cursor: CursorModel?) -> String {

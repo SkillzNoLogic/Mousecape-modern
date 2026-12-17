@@ -79,6 +79,6 @@ How they connect:
 - `SystemCursor.swift` reads the default artwork from HIServices' resource files, since the window server returns whatever cape is applied.
 - `CursorCatalog.swift` has the names and groups shown in the interface; it must cover the same identifiers as `cursorMap()` in `MCDefs.m`.
 
-Cards, cursor tiles and headers are glass, tinted with `CapeModel.palette` and drawn over a colored `Backdrop`. Keep them inside one `GlassEffectContainer` per page, and use plain bordered buttons on top of glass rather than glass on glass.
+Cards, cursor tiles and headers are glass, mostly tinted black, over a `Backdrop` that is the window's own background: the desktop blurred behind the window, darkened, with a faint gradient from `CapeModel.palette`. The window is always dark. Keep them inside one `GlassEffectContainer` per page, and use plain bordered buttons on top of glass rather than glass on glass.
 
 Preferences use the `com.alexzielenski.Mousecape` domain, shared by all three targets. The core accesses it through the `MCDefault`/`MCSetDefault` helpers in `MCPrefs`; the GUI also uses `@AppStorage` with the same key names.

@@ -1,28 +1,41 @@
 import SwiftUI
 
-/// Soft color behind the window's content. Glass only shows its depth when there is something to bend.
+/// The whole window as one slab of smoked glass: the desktop blurred behind it, darkened,
+/// with a faint gradient in the cape's colors.
 struct Backdrop: View {
     let colors: [Color]
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let first = colors.first ?? .blue
         let second = colors.dropFirst().first ?? first
-        let strength = colorScheme == .dark ? 0.55 : 0.4
 
         ZStack {
-            Rectangle().fill(.background)
-            MeshGradient(width: 3, height: 3, points: [
-                [0, 0], [0.5, 0], [1, 0],
-                [0, 0.45], [0.6, 0.4], [1, 0.55],
-                [0, 1], [0.4, 1], [1, 1],
-            ], colors: [
-                first.opacity(strength), second.opacity(strength * 0.5), second.opacity(strength),
-                second.opacity(strength * 0.35), first.opacity(strength * 0.6), first.opacity(strength * 0.3),
-                first.opacity(strength * 0.5), second.opacity(strength * 0.7), first.opacity(strength * 0.8),
-            ])
+            if reduceTransparency {
+                Color(white: 0.09)
+            } else {
+                DesktopBlur()
+                Color.black.opacity(0.62)
+            }
+            LinearGradient(colors: [first.opacity(0.26), .clear, second.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            // Light catching the top of the slab
+            LinearGradient(colors: [.white.opacity(0.07), .clear], startPoint: .top, endPoint: .center)
         }
         .ignoresSafeArea()
         .animation(.smooth, value: colors)
     }
+}
+
+/// SwiftUI's materials blur what is inside the window; this blurs what is behind it.
+private struct DesktopBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        // Stays frosted when another app is in front
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }

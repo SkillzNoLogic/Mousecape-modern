@@ -66,6 +66,9 @@ final class LibraryStore {
     var isInspectorPresented = false
     var isImporterPresented = false
     var capePendingRemoval: CapeModel?
+    var capeBeingRenamed: CapeModel?
+    /// Text of the rename dialog.
+    var newName = ""
     var alert: Alert?
     /// Cursor files whose slots and hot spots are being confirmed.
     private(set) var pendingImport: PendingImport?
@@ -200,6 +203,23 @@ final class LibraryStore {
     }
 
     // MARK: Library
+
+    func beginRenaming(_ cape: CapeModel) {
+        newName = cape.name
+        capeBeingRenamed = cape
+    }
+
+    /// Saves right away, unless that would also save other edits that are still open.
+    func rename(_ cape: CapeModel, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != cape.name else { return }
+        let hadEdits = cape.isDirty
+        cape.name = name
+        Task {
+            await commitEditing()
+            if !hadEdits { write(cape) }
+        }
+    }
 
     func newCape() {
         selectedCapeID = makeCape(named: "New Cape").id

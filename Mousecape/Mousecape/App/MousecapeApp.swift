@@ -117,6 +117,8 @@ struct MousecapeCommands: Commands {
             Button("Restore Default Cursors", systemImage: "arrow.counterclockwise") { store.restoreDefaults() }
                 .keyboardShortcut("r")
             Divider()
+            Button("Rename…", systemImage: "pencil") { if let cape { store.beginRenaming(cape) } }
+                .disabled(cape == nil)
             Button("Duplicate", systemImage: "plus.square.on.square") { if let cape { store.duplicate(cape) } }
                 .keyboardShortcut("d")
                 .disabled(cape == nil)

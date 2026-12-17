@@ -21,6 +21,17 @@ struct LibraryView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 460)
+        .containerBackground(for: .window) {
+            Backdrop(colors: (store.selectedCape ?? store.appliedCape)?.palette ?? [.blue, .purple])
+        }
+        // The slab is dark whatever the system appearance is
+        .preferredColorScheme(.dark)
+        .alert("Rename Cape", isPresented: Binding { store.capeBeingRenamed != nil } set: { if !$0 { store.capeBeingRenamed = nil } },
+               presenting: store.capeBeingRenamed) { cape in
+            TextField("Name", text: $store.newName)
+            Button("Rename") { store.rename(cape, to: store.newName) }
+            Button("Cancel", role: .cancel) {}
+        }
         .dropDestination(for: URL.self) { urls, _ in
             store.open(urls)
             return true
