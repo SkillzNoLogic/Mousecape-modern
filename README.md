@@ -41,6 +41,7 @@
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Feature Tour](#feature-tour)
+- [Performance](#performance)
 - [Troubleshooting](#troubleshooting)
 - [Building from Source](#building-from-source)
 - [Publishing Updates](#publishing-updates)
@@ -159,6 +160,22 @@ Capes keep all of their frames either way.
 | **Pointer** | Size, shadow, and mirrored cursors for left-handed use. |
 | **Simple view** | Edits cursors that look alike together, such as all of the resize arrows. |
 | **Finder** | Previews and icons for `.cape`, `.ani` and `.cur` files. |
+
+---
+
+## Performance
+
+Mousecape is meant to run all day without you noticing it.
+
+| | Memory | CPU |
+| --- | --- | --- |
+| **In the background**, still cursors or up to 24 frames | **6 MB** | **0.06%** |
+| **In the background**, playing every frame of a 64-frame cursor | **15 MB** | **under 2%** |
+| **App window open**, idle on the homepage | **37 MB** | **about 0%** |
+
+Before it was optimized, the helper took 29 MB and the app 158 MB.
+
+<sub>Measured with version 2.0 on an M2 Pro MacBook Pro running macOS 27.3, with a library of three capes. Memory is the footprint macOS reports, and CPU is the share of one core averaged over 15 to 20 seconds. Larger libraries use more memory while the window is open. With the window closed and <strong>Run in the background</strong> off, nothing runs at all.</sub>
 
 ---
 
