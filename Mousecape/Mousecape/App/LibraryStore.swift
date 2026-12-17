@@ -42,6 +42,8 @@ final class LibraryStore {
         /// The slot the files were dropped on.
         let slot: String?
         let failed: [String]
+        /// A better name for a new cape than the file's.
+        var capeName: String?
         var progress: Double?
     }
 
@@ -59,8 +61,21 @@ final class LibraryStore {
 
     /// The cape being shown, or nil for the homepage.
     var selectedCapeID: CapeModel.ID? {
-        didSet { if selectedCapeID != oldValue { selectedSlot = nil } }
+        didSet {
+            if selectedCapeID != oldValue { selectedSlot = nil }
+            isExploring = false
+        }
     }
+    /// Whether the cape browser is shown instead of the homepage.
+    private(set) var isExploring = false
+    /// Created on the first visit, so nothing is loaded from the internet before that.
+    @ObservationIgnored private(set) lazy var browser = ExploreBrowser(store: self)
+
+    func explore() {
+        selectedCapeID = nil
+        isExploring = true
+    }
+
     /// Identifier of the selected cursor type, whether or not the cape fills it.
     var selectedSlot: String?
     var isInspectorPresented = false
@@ -333,7 +348,9 @@ final class LibraryStore {
 
     /// Routes dropped or chosen files by type. Without a slot, images go to the selected one.
     func open(_ dropped: [URL], slot: String? = nil, scale: MCCursorScale? = nil) {
-        let urls = dropped.flatMap(Self.contents)
+        let archives = dropped.filter { $0.pathExtension.lowercased() == "zip" }
+        for archive in archives { openArchive(archive) }
+        let urls = dropped.filter { !archives.contains($0) }.flatMap(Self.contents)
         func files(_ extensions: Set<String>) -> [URL] {
             urls.filter { extensions.contains($0.pathExtension.lowercased()) }
         }
@@ -347,6 +364,17 @@ final class LibraryStore {
                 setImages(from: images, slot: slot, scale: scale)
             } else {
                 show("Choose a Cursor First", "Open a cape, then drop the image on the cursor you want to change.")
+            }
+        }
+    }
+
+    private func openArchive(_ url: URL) {
+        Task {
+            do {
+                let cape = try await install(url, named: url.deletingPathExtension().lastPathComponent, source: NSUserName())
+                if let cape { selectedCapeID = cape.id }
+            } catch {
+                show("That File Can’t Be Imported", error.localizedDescription)
             }
         }
     }
@@ -382,6 +410,53 @@ final class LibraryStore {
         } else {
             show("No Cursors Could Be Imported", "\(failed.formatted(.list(type: .and))) can’t be read as a cursor.")
         }
+    }
+
+    /// Turns a downloaded file into a cape. Packs are sorted into their slots without asking; a file with only
+    /// a cursor or two opens the import sheet, since its slot isn't clear. Returns the cape if one was made.
+    func install(_ file: URL, named name: String, source: String) async throws -> CapeModel? {
+        guard file.pathExtension.lowercased() == "zip" else {
+            if CursorFile.extensions.contains(file.pathExtension.lowercased()) {
+                let (imports, _) = CursorImport.read([file])
+                guard !imports.isEmpty else { throw MousecapeError("That cursor file is damaged.") }
+                pendingImport = PendingImport(cursors: imports, slot: nil, failed: [], capeName: name)
+            } else {
+                open([file])
+            }
+            return nil
+        }
+        let archive = try CursorArchive(unpacking: file)
+        defer { archive.cleanUp() }
+
+        let capes = archive.files.filter { $0.pathExtension.lowercased() == "cape" }
+        if !capes.isEmpty { importCapes(at: capes) }
+        let (imports, failed) = CursorImport.read(archive.files.filter { CursorFile.extensions.contains($0.pathExtension.lowercased()) },
+                                                  roles: archive.roles)
+        guard !imports.isEmpty else {
+            if capes.isEmpty { throw MousecapeError("There are no cursors in that download.") }
+            return nil
+        }
+
+        var assigned: [String: CursorImport] = [:]
+        for cursor in imports {
+            if let slot = cursor.suggestedKind?.id, assigned[slot] == nil { assigned[slot] = cursor }
+        }
+        guard assigned.count > 2 else {
+            pendingImport = PendingImport(cursors: imports, slot: nil, failed: failed, capeName: name)
+            return nil
+        }
+
+        let cape = makeCape(named: name)
+        cape.library.author = source
+        for (slot, cursor) in assigned {
+            let slots = [slot] + CursorKind.variants(of: slot).filter { assigned[$0] == nil }
+            try cape.fill(slots, with: try cursor.artwork(), hotSpot: cursor.hotSpot)
+            // Keeps the window responsive
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+        write(cape)
+        return cape
     }
 
     func cancelImport() {

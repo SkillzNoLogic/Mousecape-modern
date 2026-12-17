@@ -92,7 +92,7 @@ struct CursorImportView: View {
             hotSpot = cursorImport.hotSpot
             slot = pending.slot ?? cursorImport.suggestedKind?.id ?? store.selectedSlot ?? CursorKind.arrowID
             target = store.selectedCapeID
-            newName = cursorImport.name
+            newName = pending.capeName ?? cursorImport.name
             preview = (try? cursorImport.preview()) ?? []
             isPlaying = isAnimation && !reduceMotion
         }

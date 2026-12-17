@@ -94,7 +94,11 @@ struct CursorKind: Identifiable, Hashable {
     static func suggestion(forFileName name: String) -> CursorKind? {
         let words = name.lowercased()
         // Windows roles without a counterpart on the Mac, some of which contain the name of another role
-        if ["handwriting", "nwpen", "uparrow", "up arrow", "alternate", "location", "person"].contains(where: words.contains) { return nil }
+        if ["handwrit", "nwpen", "uparrow", "up arrow", "alternate", "location", "person"].contains(where: words.contains) { return nil }
+        if words == "no" { return byID["com.apple.cursor.3"] }
+        if let diagonal = words.firstMatch(of: /diagonal\D*([12])/) {
+            return byID[diagonal.1 == "1" ? "com.apple.cursor.34" : "com.apple.cursor.30"]
+        }
         let roles: [(String, [String])] = [
             ("com.apple.cursor.7", ["precision", "cross"]),
             ("com.apple.cursor.13", ["hand", "link", "pointing"]),
@@ -103,14 +107,34 @@ struct CursorKind: Identifiable, Hashable {
             ("com.apple.coregraphics.Wait", ["wait", "busy", "loading"]),
             ("com.apple.cursor.3", ["unavailable", "not-allowed", "notallowed", "forbidden", "sizeno"]),
             ("com.apple.cursor.40", ["help"]),
-            ("com.apple.cursor.34", ["nwse", "diagonal1", "diagonal 1", "diagonal-1", "dgn1"]),
-            ("com.apple.cursor.30", ["nesw", "diagonal2", "diagonal 2", "diagonal-2", "dgn2"]),
+            ("com.apple.cursor.34", ["nwse", "dgn1"]),
+            ("com.apple.cursor.30", ["nesw", "dgn2"]),
             ("com.apple.cursor.32", ["sizens", "vertical", "vert"]),
             ("com.apple.cursor.28", ["sizewe", "horizontal", "horz"]),
             ("com.apple.cursor.39", ["sizeall", "move"]),
             (arrowID, ["arrow", "normal", "default", "pointer"]),
         ]
         return roles.first { $0.1.contains(where: words.contains) }.flatMap { byID[$0.0] }
+    }
+
+    /// The names Windows itself uses for the cursors it can replace.
+    static let windowsRoles = [
+        "arrow": arrowID, "help": "com.apple.cursor.40", "appstarting": "com.apple.cursor.4", "wait": "com.apple.coregraphics.Wait",
+        "crosshair": "com.apple.cursor.7", "ibeam": "com.apple.coregraphics.IBeam", "no": "com.apple.cursor.3", "hand": "com.apple.cursor.13",
+        "sizens": "com.apple.cursor.32", "sizewe": "com.apple.cursor.28", "sizenwse": "com.apple.cursor.34", "sizenesw": "com.apple.cursor.30",
+        "sizeall": "com.apple.cursor.39",
+    ]
+
+    /// Windows has one cursor per resize direction where the Mac has several. These are the others a Windows cursor stands for.
+    static func variants(of identifier: String) -> [String] {
+        let numbers: [Int] = switch identifier {
+        case "com.apple.cursor.32": [31, 36, 23, 21, 22]
+        case "com.apple.cursor.28": [27, 38, 19, 17, 18]
+        case "com.apple.cursor.34": [33, 35]
+        case "com.apple.cursor.30": [29, 37]
+        default: []
+        }
+        return numbers.map { "com.apple.cursor.\($0)" }
     }
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

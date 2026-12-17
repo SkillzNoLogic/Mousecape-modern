@@ -215,8 +215,10 @@ struct CursorImport: Identifiable {
 
     /// Files that are the same cursor in different sizes, such as “Hand_32” and “Hand_64”, become one import.
     /// Unreadable files are returned by name so the rest of a set can still be used.
-    static func read(_ urls: [URL]) -> (imports: [CursorImport], failed: [String]) {
-        var groups: [(name: String, files: [CursorFile])] = []
+    ///
+    /// `roles` assigns files to slots by lowercase file name; other files are matched by their name.
+    static func read(_ urls: [URL], roles: [String: String] = [:]) -> (imports: [CursorImport], failed: [String]) {
+        var groups: [(name: String, fullName: String, files: [CursorFile], slot: String?)] = []
         var failed: [String] = []
         for url in urls.sorted(by: { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }) {
             let scoped = url.startAccessingSecurityScopedResource()
@@ -230,19 +232,26 @@ struct CursorImport: Identifiable {
             let name = fullName.replacing(/[\s_-]*\d{2,3}(px)?([-_x,]\d{2,3}(px)?)*$/, with: "")
             if name != fullName, let index = groups.firstIndex(where: { $0.name == name && $0.files[0].hasSameTiming(as: file) }) {
                 groups[index].files.append(file)
+                groups[index].slot = groups[index].slot ?? roles[url.lastPathComponent.lowercased()]
             } else {
-                groups.append((name.isEmpty ? fullName : name, [file]))
+                groups.append((name.isEmpty ? fullName : name, fullName, [file], roles[url.lastPathComponent.lowercased()]))
             }
         }
+        // A number only means a size when there are several; on its own it can be part of the name
+        for index in groups.indices where groups[index].files.count == 1 { groups[index].name = groups[index].fullName }
+        // The name of the set itself may contain a role, as in “Link” from Zelda, so only look at what differs
+        let shared = groups.count > 1 ? commonName(of: groups.map(\.name)) ?? "" : ""
         let imports = groups.compactMap { group in
-            let cursor = CursorImport(name: group.name, files: group.files)
+            let ownName = group.name.hasPrefix(shared) && group.name != shared ? String(group.name.dropFirst(shared.count)) : group.name
+            let kind = group.slot.map { $0.isEmpty ? nil : CursorKind.kind(for: $0) } ?? CursorKind.suggestion(forFileName: ownName.trimmingCharacters(in: CharacterSet(charactersIn: " -_.")))
+            let cursor = CursorImport(name: group.name, files: group.files, suggestedKind: kind)
             if cursor == nil { failed.append(group.name) }
             return cursor
         }
         return (imports, failed)
     }
 
-    private init?(name: String, files: [CursorFile]) {
+    private init?(name: String, files: [CursorFile], suggestedKind: CursorKind?) {
         let (frames, duration) = files[0].evenSteps(limit: ImportedImages.maximumFrames)
         let largest = Self.picture(in: files, frame: frames[0], width: .max)
         guard let thumbnail = Self.picture(in: files, frame: frames[0], width: 64).decoded() else { return nil }
@@ -258,7 +267,7 @@ struct CursorImport: Identifiable {
         frameCount = frames.count
         frameDuration = duration
         originalStepCount = files[0].steps.count
-        suggestedKind = CursorKind.suggestion(forFileName: name)
+        self.suggestedKind = suggestedKind
     }
 
     /// The smallest picture that is at least as wide as asked for, or the largest there is.
@@ -299,11 +308,15 @@ struct CursorImport: Identifiable {
 
     /// What the names have in common, used to name a cape made from a whole set.
     static func commonName(of imports: [CursorImport]) -> String? {
-        guard let first = imports.first?.name else { return nil }
-        guard imports.count > 1 else { return first }
-        var prefix = imports.dropFirst().reduce(first) { $0.commonPrefix(with: $1.name, options: .caseInsensitive) }
+        commonName(of: imports.map(\.name))
+    }
+
+    private static func commonName(of names: [String]) -> String? {
+        guard let first = names.first else { return nil }
+        guard names.count > 1 else { return first }
+        var prefix = names.dropFirst().reduce(first) { $0.commonPrefix(with: $1, options: .caseInsensitive) }
         // Don't stop in the middle of a word
-        if imports.contains(where: { $0.name.count > prefix.count && $0.name.dropFirst(prefix.count).first?.isLetter == true }) {
+        if names.contains(where: { $0.dropFirst(prefix.count).first?.isLetter == true }) {
             prefix = String(prefix.reversed().drop { $0.isLetter || $0.isNumber }.reversed())
         }
         prefix = prefix.trimmingCharacters(in: CharacterSet(charactersIn: " -_.,([").union(.whitespaces))

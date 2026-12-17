@@ -27,6 +27,10 @@ Yes. Drop an `.ani` or `.cur` file on the window or on the cursor it should repl
 
 Drop several files, or a whole folder, to import them at once. Put them all in one cape, where each is matched to a cursor type by its file name, or make a separate cape of each. A single file can also be used for every cursor.
 
+## Where can I find more cursors?
+
+Choose Explore in the sidebar to browse [Cursors-4U](https://www.cursors-4u.com) inside Mousecape. Open a cursor or set and press Install to add it to your capes.
+
 ## How do animated cursors work?
 
 Drop an animated GIF, several images (one per frame), or one image with all of the frames stacked on top of each other vertically. You can adjust the number of frames and their duration in the inspector. macOS allows up to 24 frames.

@@ -16,6 +16,8 @@ struct LibraryView: View {
             if let cape = store.selectedCape {
                 CapeDetailView(cape: cape)
                     .id(cape.id)
+            } else if store.isExploring {
+                ExploreView(browser: store.browser)
             } else {
                 HomeView(search: search)
             }
@@ -37,7 +39,7 @@ struct LibraryView: View {
             return true
         }
         .fileImporter(isPresented: $store.isImporterPresented,
-                      allowedContentTypes: [.cape, .mightyMouse, .animatedCursor, .staticCursor, .folder],
+                      allowedContentTypes: [.cape, .mightyMouse, .animatedCursor, .staticCursor, .zip, .folder],
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { store.open(urls) }
         }
@@ -81,7 +83,7 @@ struct LibraryView: View {
 
 private struct CapeSidebar: View {
     private enum Item: Hashable {
-        case home
+        case home, explore
         case cape(CapeModel.ID)
     }
 
@@ -91,12 +93,13 @@ private struct CapeSidebar: View {
 
     private var selection: Binding<Item?> {
         Binding {
-            store.selectedCapeID.map(Item.cape) ?? .home
+            store.selectedCapeID.map(Item.cape) ?? (store.isExploring ? .explore : .home)
         } set: { item in
             // Clicking empty space in the list keeps the current page
             switch item {
             case .cape(let id): store.selectedCapeID = id
             case .home: store.selectedCapeID = nil
+            case .explore: store.explore()
             case nil: break
             }
         }
@@ -109,7 +112,8 @@ private struct CapeSidebar: View {
 
     var body: some View {
         List(selection: selection) {
-            Label("Home", systemImage: "house").tag(Item.home)
+            SidebarTile(title: "Home", symbol: "house.fill").tag(Item.home)
+            SidebarTile(title: "Explore", symbol: "safari.fill").tag(Item.explore)
             Section("Capes") {
                 ForEach(store.capes.filter { $0.matches(search) }) { cape in
                     CapeRow(cape: cape, isApplied: cape === store.appliedCape).tag(Item.cape(cape.id))
@@ -139,6 +143,30 @@ private struct CapeSidebar: View {
                 .help("Create or import a cape")
             }
         }
+    }
+}
+
+/// A label with its symbol on a glossy black tile.
+private struct SidebarTile: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 11) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(LinearGradient(colors: [Color(white: 0.26), Color(white: 0.04)], startPoint: .top, endPoint: .bottom),
+                            in: .rect(cornerRadius: 8))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom))
+                }
+                .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+            Text(title).font(.title3.weight(.medium))
+        }
+        .padding(.vertical, 3)
     }
 }
 

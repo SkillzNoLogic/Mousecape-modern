@@ -31,7 +31,7 @@ struct MassImportView: View {
         // Files for one and the same cursor are alternatives, not a set
         _mode = State(initialValue: suggestions.count == 1 || pending.slot != nil ? .capeEach : .oneCape)
         _target = State(initialValue: openCape)
-        _newName = State(initialValue: CursorImport.commonName(of: pending.cursors) ?? "Imported Cursors")
+        _newName = State(initialValue: pending.capeName ?? CursorImport.commonName(of: pending.cursors) ?? "Imported Cursors")
     }
 
     private var chosen: [MassImportItem] {

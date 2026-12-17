@@ -105,6 +105,8 @@ struct MousecapeCommands: Commands {
         CommandGroup(before: .sidebar) {
             Button("Home", systemImage: "house") { store.selectedCapeID = nil }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button("Explore", systemImage: "safari") { store.explore() }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
             Button(store.isInspectorPresented ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing") {
                 store.isInspectorPresented.toggle()
             }

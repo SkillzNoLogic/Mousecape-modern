@@ -63,8 +63,10 @@ struct HomeView: View {
             .fixedSize()
             .disabled(store.capes.isEmpty)
             .help("Save capes as files")
+            Button("Explore", systemImage: "safari") { store.explore() }
+                .help("Find new cursors on cursors-4u.com")
             Button("Import", systemImage: "square.and.arrow.down") { store.isImporterPresented = true }
-                .help("Import .cape, .ani or .cur files, or a whole folder")
+                .help("Import .cape, .ani, .cur or .zip files, or a whole folder")
             Button("New Cape", systemImage: "plus") { store.newCape() }
                 .buttonStyle(.glassProminent)
         }
